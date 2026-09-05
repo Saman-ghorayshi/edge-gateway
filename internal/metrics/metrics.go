@@ -177,6 +177,14 @@ func (c *Counters) ObserveStatus(code int) {
 	}
 }
 
+// StatusClass returns the counter for one HTTP class (2 → 2xx, … 5 → 5xx).
+func (c *Counters) StatusClass(class int) int64 {
+	if class < 0 || class >= len(c.statusClasses) {
+		return 0
+	}
+	return c.statusClasses[class].Load()
+}
+
 // ObserveFailover implements proxy.Observer.
 func (c *Counters) ObserveFailover(string) { c.Failovers.Add(1) }
 
