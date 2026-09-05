@@ -8,6 +8,7 @@
 .env
 .env.local
 deploy/certs/*.pem
+deploy/certs/*.crt
 deploy/certs/*.key
 deploy/certs/*.csr
 deploy/certs/*.srl
