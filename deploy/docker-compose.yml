@@ -1,0 +1,102 @@
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: gateway
+    container_name: edge-gateway
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    environment:
+      GW_LISTEN_ADDR: ":8080"
+      GW_TLS_LISTEN_ADDR: ":8443"
+      GW_TLS_CERT: "/certs/gateway.crt"
+      GW_TLS_KEY: "/certs/gateway.key"
+      GW_MTLS: "optional"
+      GW_CLIENT_CA_FILE: "/certs/ca.crt"
+      REDIS_ADDR: "redis:6379"
+      POSTGRES_DSN: "postgres://gateway:gateway_secret@postgres:5432/gateway"
+      GW_UPSTREAM_PRIMARY: "http://upstream-primary:9001"
+      GW_UPSTREAM_BACKUP: "http://upstream-backup:9002"
+      GW_REQUEST_TIMEOUT: "30s"
+      GW_CONFIG_REFRESH: "30s"
+      GW_RATE_FAIL_OPEN: "true"
+      GW_LOG_LEVEL: "info"
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      upstream-primary:
+        condition: service_healthy
+      upstream-backup:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: edge-redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: edge-postgres
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: gateway_secret
+      POSTGRES_DB: gateway
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gateway -d gateway"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  upstream-primary:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: mockupstream
+    container_name: edge-upstream-primary
+    command: ["/mockupstream", "-addr", ":9001", "-name", "primary", "-latency", "40ms"]
+    ports:
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "/mockupstream", "-probe", "http://127.0.0.1:9001/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  upstream-backup:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: mockupstream
+    container_name: edge-upstream-backup
+    command: ["/mockupstream", "-addr", ":9002", "-name", "backup", "-latency", "120ms"]
+    ports:
+      - "9002:9002"
+    healthcheck:
+      test: ["CMD", "/mockupstream", "-probe", "http://127.0.0.1:9002/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:

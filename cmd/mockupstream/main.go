@@ -23,8 +23,25 @@ func main() {
 		name     = flag.String("name", "primary", "instance name advertised in X-Upstream-Name")
 		latency  = flag.Duration("latency", 0, "artificial response delay (e.g. 80ms, 250ms)")
 		failRate = flag.Float64("fail-rate", 0.0, "probability [0..1] of responding 503")
+		probe    = flag.String("probe", "", "health-probe mode: GET this URL, exit 0 on 2xx, 1 otherwise")
 	)
 	flag.Parse()
+
+	// Container healthcheck mode: distroless has no shell or curl, so the
+	// binary probes itself.
+	if *probe != "" {
+		client := &http.Client{Timeout: 3 * time.Second}
+		resp, err := client.Get(*probe)
+		if err != nil {
+			log.Fatalf("probe %s: %v", *probe, err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode < 200 || resp.StatusCode > 299 {
+			log.Fatalf("probe %s: status %d", *probe, resp.StatusCode)
+		}
+		return
+	}
+
 	if *failRate < 0 || *failRate > 1 {
 		log.Fatalf("fail-rate must be within [0,1], got %v", *failRate)
 	}
