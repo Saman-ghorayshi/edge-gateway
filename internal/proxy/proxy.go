@@ -129,9 +129,9 @@ type Observer interface {
 
 type noopObserver struct{}
 
-func (noopObserver) ObserveFailover(string)          {}
-func (noopObserver) ObserveUpstreamTimeout(string)   {}
-func (noopObserver) ObserveUpstreamError(string)     {}
+func (noopObserver) ObserveFailover(string)        {}
+func (noopObserver) ObserveUpstreamTimeout(string) {}
+func (noopObserver) ObserveUpstreamError(string)   {}
 
 // FailoverProxy is an http.Handler.
 type FailoverProxy struct {
