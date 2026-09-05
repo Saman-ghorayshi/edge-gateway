@@ -1,0 +1,25 @@
+# binaries
+/bin/
+/dist/
+*.exe
+*.exe~
+
+# local env / secrets
+.env
+.env.local
+deploy/certs/*.pem
+deploy/certs/*.key
+deploy/certs/*.csr
+deploy/certs/*.srl
+
+# editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# go tooling output
+*.out
+*.test
+coverage.txt
