@@ -9,13 +9,17 @@
 // Two algorithms ship:
 //
 //   - TokenBucket: classic refill bucket. Good for steady per-tenant
-//     throughput limits ("50 req/s sustained, 200 burst").
+//     throughput limits ("50 req/s sustained, 200 burst"). Capacity,
+//     refill rate and key TTL are per-call parameters, because every
+//     tenant carries its own limits from the configuration store.
 //   - SlidingWindow: exact sliding window over a sorted set. Good for
 //     hard ceilings ("no more than 100 events in any 1 minute").
+//
+// Both read the Redis server clock when the caller passes now<=0, giving
+// a fleet of gateways one shared time source immune to host clock skew.
 package limiter
 
 import (
-	"context"
 	_ "embed"
 	"fmt"
 	"strconv"
@@ -44,13 +48,36 @@ type Decision struct {
 	ResetAfter time.Duration
 }
 
-// Limiter is the contract every algorithm implements. Implementations
-// must be safe for concurrent use.
-type Limiter interface {
-	// Allow spends cost units against key. cost < 1 is treated as 1.
-	// A non-nil error means the limiter could not be consulted (Redis
-	// down, timeout, malformed reply); callers decide fail-open/closed.
-	Allow(ctx context.Context, key string, cost int64) (Decision, error)
+// BucketSpec parameterizes one token-bucket check: capacity tokens up
+// front, refilled continuously at RatePerSec, keys expiring after TTL.
+// TTL <= 0 means "derive a sane expiry" (twice the full refill time,
+// floored at one minute) so idle buckets are garbage-collected.
+type BucketSpec struct {
+	Capacity   int64
+	RatePerSec float64
+	TTL        time.Duration
+}
+
+// DefaultTTL returns the effective key expiry for a spec.
+func (s BucketSpec) DefaultTTL() time.Duration {
+	if s.TTL > 0 {
+		return s.TTL
+	}
+	if s.RatePerSec <= 0 {
+		return time.Minute
+	}
+	refill := time.Duration(float64(s.Capacity) / s.RatePerSec * float64(time.Second))
+	ttl := 2 * refill
+	if ttl < time.Minute {
+		ttl = time.Minute
+	}
+	return ttl
+}
+
+// WindowSpec parameterizes one sliding-window check.
+type WindowSpec struct {
+	Limit  int64
+	Window time.Duration
 }
 
 // redisInt converts one element of a Lua reply (int64 or bulk string,
@@ -69,8 +96,6 @@ func redisInt(v any) (int64, error) {
 }
 
 // parseReply decodes the {allowed, ...} table returned by the scripts.
-// Each script documents its exact layout; the offset is the position of
-// the allowed flag.
 func parseReply(reply any, wantLen int) ([]int64, error) {
 	vals, ok := reply.([]any)
 	if !ok {
@@ -90,23 +115,9 @@ func parseReply(reply any, wantLen int) ([]int64, error) {
 	return out, nil
 }
 
-// nowMilli is the injectable clock used by the limiters. The zero
-// implementation returns 0, which instructs the Lua scripts to read the
-// Redis server clock instead — one shared clock for all gateway
-// instances, immune to host clock skew. Tests inject a deterministic
-// fake clock.
+// nowMilli is the injectable clock. The zero implementation returns 0,
+// which instructs the Lua scripts to read the Redis server clock; tests
+// inject a deterministic fake clock.
 type nowMilli func() int64
 
 func serverClock() int64 { return 0 }
-
-// validateCommon checks the constructor arguments shared by both
-// algorithms and returns a human-readable error when invalid.
-func validateCommon(client any, prefix string) error {
-	if client == nil {
-		return fmt.Errorf("limiter: nil redis client")
-	}
-	if prefix == "" {
-		return fmt.Errorf("limiter: empty key prefix")
-	}
-	return nil
-}
