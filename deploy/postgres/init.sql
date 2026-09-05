@@ -34,6 +34,6 @@ ON CONFLICT (id) DO NOTHING;
 -- Demo routes: primary WAN with a backup WAN for the same service.
 INSERT INTO routes (name, path_prefix, primary_url, backup_url, timeout_ms, strip_prefix, enabled)
 VALUES
-    ('orders', '/orders', 'http://upstream-primary:9001', 'http://upstream-backup:9001', 15000, TRUE, TRUE),
-    ('catalog', '/catalog', 'http://upstream-primary:9001', 'http://upstream-backup:9001', 10000, TRUE, TRUE)
+    ('orders', '/orders', 'http://upstream-primary:9001', 'http://upstream-backup:9002', 15000, TRUE, TRUE),
+    ('catalog', '/catalog', 'http://upstream-primary:9001', 'http://upstream-backup:9002', 10000, TRUE, TRUE)
 ON CONFLICT (name) DO NOTHING;

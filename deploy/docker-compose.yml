@@ -72,7 +72,7 @@ services:
       dockerfile: Dockerfile
       target: mockupstream
     container_name: edge-upstream-primary
-    command: ["/mockupstream", "-addr", ":9001", "-name", "primary", "-latency", "40ms"]
+    command: ["-addr", ":9001", "-name", "primary", "-latency", "40ms"]
     ports:
       - "9001:9001"
     healthcheck:
@@ -88,7 +88,7 @@ services:
       dockerfile: Dockerfile
       target: mockupstream
     container_name: edge-upstream-backup
-    command: ["/mockupstream", "-addr", ":9002", "-name", "backup", "-latency", "120ms"]
+    command: ["-addr", ":9002", "-name", "backup", "-latency", "120ms"]
     ports:
       - "9002:9002"
     healthcheck:

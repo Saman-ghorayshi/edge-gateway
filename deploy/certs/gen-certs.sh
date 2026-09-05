@@ -9,6 +9,11 @@
 # from a CA your clients actually trust.
 set -euo pipefail
 
+# Git Bash on Windows rewrites "/CN=..." subjects into Windows paths;
+# disable that so openssl receives the intended arguments.
+export MSYS_NO_PATHCONV=1
+export MSYS2_ARG_CONV_EXCL="*"
+
 cd "$(dirname "$0")"
 
 DAYS=825
@@ -44,6 +49,10 @@ openssl x509 -req -in client.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
     -days ${DAYS} -sha256 -extfile client-san.cnf -out client.crt 2>/dev/null
 
 rm -f gateway.csr client.csr gateway-san.cnf client-san.cnf
+
+# The gateway container runs unprivileged and must read its key; demo
+# only — keep strict permissions in real deployments.
+chmod 644 gateway.key client.key ca.key
 
 echo "==> done. Files in deploy/certs/:"
 ls -1 *.crt *.key
