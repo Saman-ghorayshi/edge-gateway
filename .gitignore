@@ -13,6 +13,9 @@ deploy/certs/*.key
 deploy/certs/*.csr
 deploy/certs/*.srl
 
+# personal (not part of the project)
+INTERVIEW.md
+
 # editors / OS
 .idea/
 .vscode/
