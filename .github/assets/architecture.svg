@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 920 520" font-family="Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1522"/>
+      <stop offset="1" stop-color="#101828"/>
+    </linearGradient>
+    <linearGradient id="gw" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00ADD8"/>
+      <stop offset="1" stop-color="#2EC4B6"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <path id="p-client-gw" d="M 195 235 H 300"/>
+    <path id="p-gw-primary" d="M 555 175 H 665"/>
+    <path id="p-gw-backup"  d="M 555 300 H 665"/>
+    <path id="p-gw-redis"   d="M 400 345 V 400"/>
+    <path id="p-gw-pg"      d="M 505 345 V 400"/>
+    <path id="p-health"     d="M 700 165 V 235"/>
+  </defs>
+
+  <rect x="2" y="2" width="916" height="516" rx="16" fill="url(#bg)" stroke="#1f2a3c" stroke-width="2"/>
+
+  <!-- Client -->
+  <g>
+    <rect x="60" y="200" width="135" height="70" rx="12" fill="#151f30" stroke="#3a4a63" stroke-width="1.5"/>
+    <text x="127" y="230" fill="#e6edf3" font-size="17" font-weight="600" text-anchor="middle">Client</text>
+    <text x="127" y="252" fill="#8b98ab" font-size="12" text-anchor="middle">TLS 1.3 · mTLS · API key</text>
+  </g>
+
+  <!-- Gateway -->
+  <g filter="url(#glow)">
+    <rect x="300" y="120" width="255" height="225" rx="14" fill="#0f2733" stroke="url(#gw)" stroke-width="2"/>
+  </g>
+  <text x="427" y="150" fill="#7ee7f5" font-size="18" font-weight="700" text-anchor="middle">edge-gateway</text>
+  <g font-size="12" text-anchor="middle">
+    <rect x="322" y="165" width="211" height="28" rx="7" fill="#132f3d" stroke="#245061"/><text x="427" y="183" fill="#9adcec">RequestID · Recovery · Headers</text>
+    <rect x="322" y="199" width="211" height="28" rx="7" fill="#132f3d" stroke="#245061"/><text x="427" y="217" fill="#9adcec">AccessLog (async) · Auth</text>
+    <rect x="322" y="233" width="211" height="28" rx="7" fill="#132f3d" stroke="#245061"/><text x="427" y="251" fill="#9adcec">RateLimit (Redis Lua)</text>
+    <rect x="322" y="267" width="211" height="28" rx="7" fill="#132f3d" stroke="#245061"/><text x="427" y="285" fill="#9adcec">FailoverProxy · health-aware</text>
+  </g>
+  <text x="427" y="327" fill="#5f7387" font-size="11" text-anchor="middle">tuned transport · keep-alives · sync.Pool</text>
+
+  <!-- Primary -->
+  <g>
+    <rect x="665" y="140" width="200" height="70" rx="12" fill="#122117" stroke="#2ea043" stroke-width="1.8"/>
+    <circle cx="690" cy="175" r="6" fill="#2ea043">
+      <animate attributeName="opacity" values="1;0.25;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="775" y="170" fill="#e6edf3" font-size="16" font-weight="600" text-anchor="middle">Primary WAN</text>
+    <text x="775" y="192" fill="#8b98ab" font-size="12" text-anchor="middle">health: probing · alive</text>
+  </g>
+
+  <!-- Backup -->
+  <g>
+    <rect x="665" y="265" width="200" height="70" rx="12" fill="#221b0e" stroke="#d29922" stroke-width="1.8"/>
+    <circle cx="690" cy="300" r="6" fill="#d29922"/>
+    <text x="775" y="295" fill="#e6edf3" font-size="16" font-weight="600" text-anchor="middle">Backup WAN</text>
+    <text x="775" y="317" fill="#8b98ab" font-size="12" text-anchor="middle">failover target</text>
+  </g>
+
+  <!-- Redis -->
+  <g>
+    <rect x="330" y="400" width="150" height="62" rx="12" fill="#251316" stroke="#DC382D" stroke-width="1.5"/>
+    <text x="405" y="427" fill="#e6edf3" font-size="15" font-weight="600" text-anchor="middle">Redis</text>
+    <text x="405" y="447" fill="#8b98ab" font-size="11.5" text-anchor="middle">token bucket · Lua</text>
+  </g>
+
+  <!-- Postgres -->
+  <g>
+    <rect x="530" y="400" width="150" height="62" rx="12" fill="#131c26" stroke="#336791" stroke-width="1.5"/>
+    <text x="605" y="427" fill="#e6edf3" font-size="15" font-weight="600" text-anchor="middle">PostgreSQL</text>
+    <text x="605" y="447" fill="#8b98ab" font-size="11.5" text-anchor="middle">tenants · routes (30s)</text>
+  </g>
+
+  <!-- wires -->
+  <g stroke-width="2.5" fill="none">
+    <use xlink:href="#p-client-gw" stroke="#2e4a5e"/>
+    <use xlink:href="#p-gw-primary" stroke="#1e5a2e"/>
+    <use xlink:href="#p-gw-backup" stroke="#5a4a1e" stroke-dasharray="7 5"/>
+    <use xlink:href="#p-gw-redis" stroke="#5e2e33"/>
+    <use xlink:href="#p-gw-pg" stroke="#2e3f5e"/>
+    <use xlink:href="#p-health" stroke="#2e5a3a" stroke-dasharray="3 6"/>
+  </g>
+  <text x="645" y="205" fill="#3fb950" font-size="11" text-anchor="end">health</text>
+
+  <!-- animated request: client -> gateway -> primary -->
+  <circle r="6.5" fill="#00ADD8" filter="url(#glow)">
+    <animateMotion dur="3.4s" repeatCount="indefinite" rotate="auto">
+      <mpath xlink:href="#p-client-gw"/>
+    </animateMotion>
+    <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.32;0.34;0.98;1" dur="3.4s" repeatCount="indefinite"/>
+  </circle>
+  <circle r="5.5" fill="#2ea043" filter="url(#glow)">
+    <animateMotion dur="3.4s" begin="1.5s" repeatCount="indefinite">
+      <mpath xlink:href="#p-gw-primary"/>
+    </animateMotion>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.35;0.4;0.95;1" dur="3.4s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- animated failover: gateway -> backup (slower, dashed feel) -->
+  <circle r="5.5" fill="#d29922" filter="url(#glow)">
+    <animateMotion dur="5s" repeatCount="indefinite">
+      <mpath xlink:href="#p-gw-backup"/>
+    </animateMotion>
+    <animate attributeName="opacity" values="0.15;1;1;0.15" dur="5s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- animated config/limiter hops -->
+  <circle r="4.5" fill="#f45b69">
+    <animateMotion dur="2.6s" repeatCount="indefinite">
+      <mpath xlink:href="#p-gw-redis"/>
+    </animateMotion>
+  </circle>
+  <circle r="4.5" fill="#5b8def">
+    <animateMotion dur="3.8s" begin="1.2s" repeatCount="indefinite">
+      <mpath xlink:href="#p-gw-pg"/>
+    </animateMotion>
+  </circle>
+  <circle r="4" fill="#3fb950">
+    <animateMotion dur="2.2s" repeatCount="indefinite">
+      <mpath xlink:href="#p-health"/>
+    </animateMotion>
+  </circle>
+
+  <!-- caption -->
+  <text x="460" y="502" fill="#5f7387" font-size="13" text-anchor="middle">high-latency backhaul designed · RFC 7807 errors · TLS 1.3 only · race-detector clean</text>
+</svg>
