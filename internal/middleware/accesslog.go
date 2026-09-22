@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/samsha/edge-gateway/internal/metrics"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/metrics"
 )
 
 // AccessLog publishes one Entry per request to the asynchronous metrics

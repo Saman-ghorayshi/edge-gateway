@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/samsha/edge-gateway/internal/limiter"
-	"github.com/samsha/edge-gateway/internal/metrics"
-	"github.com/samsha/edge-gateway/internal/problem"
-	"github.com/samsha/edge-gateway/internal/store"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/limiter"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/metrics"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/problem"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/store"
 )
 
 // ---- fakes ---------------------------------------------------------------

@@ -45,7 +45,7 @@ func GetRequestID(ctx context.Context) string {
 
 // sanitizeRequestID accepts printable ASCII ids without whitespace or
 // control characters, up to maxInboundRequestID bytes. Anything else is
-// discarded — a reflected header must never become an injection vector.
+// discarded; a reflected header must never become an injection vector.
 func sanitizeRequestID(raw string) string {
 	if raw == "" || len(raw) > maxInboundRequestID {
 		return ""

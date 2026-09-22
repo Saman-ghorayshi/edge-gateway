@@ -21,14 +21,14 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/samsha/edge-gateway/internal/config"
-	"github.com/samsha/edge-gateway/internal/health"
-	"github.com/samsha/edge-gateway/internal/limiter"
-	"github.com/samsha/edge-gateway/internal/metrics"
-	"github.com/samsha/edge-gateway/internal/middleware"
-	"github.com/samsha/edge-gateway/internal/proxy"
-	"github.com/samsha/edge-gateway/internal/store"
-	"github.com/samsha/edge-gateway/internal/transport"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/config"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/health"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/limiter"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/metrics"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/middleware"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/proxy"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/store"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/transport"
 )
 
 // Server owns every long-lived component of the gateway process.

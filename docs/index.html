@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>edge-gateway — an API gateway for bad networks</title>
+<title>edge-gateway: an API gateway for bad networks</title>
 <meta name="description" content="Production-grade Go API gateway & reverse proxy designed for high-latency, variable-bandwidth, intermittent backhaul networks.">
 <style>
   :root{
@@ -98,7 +98,7 @@
       <a href="#quickstart">Quick start</a>
       <a href="#benchmarks">Benchmarks</a>
       <a href="#deploy">Deploy</a>
-      <a href="https://github.com/samsha/edge-gateway">GitHub</a>
+      <a href="https://github.com/Saman-ghorayshi/edge-gateway">GitHub</a>
     </div>
   </div>
 </nav>
@@ -107,7 +107,7 @@
   <div class="wrap">
     <h1>an API gateway built for <span>bad networks</span></h1>
     <p class="tagline">High-concurrency Go reverse proxy designed for edge deployments on high-latency,
-      variable-bandwidth, intermittent backhaul — satellite, LTE, long-haul WAN.
+      variable-bandwidth, intermittent backhaul: satellite, LTE, long-haul WAN.
       Tenant API keys, distributed rate limiting, primary→backup failover, TLS&nbsp;1.3&nbsp;+&nbsp;mTLS.</p>
     <div class="chips">
       <span class="chip"><b>Go</b> 1.22+</span>
@@ -118,7 +118,7 @@
     </div>
     <div class="cta">
       <a class="btn primary" href="#quickstart">Get started</a>
-      <a class="btn ghost" href="https://github.com/samsha/edge-gateway">Source on GitHub</a>
+      <a class="btn ghost" href="https://github.com/Saman-ghorayshi/edge-gateway">Source on GitHub</a>
     </div>
   </div>
 </header>
@@ -136,12 +136,12 @@
     <h2>Built for the hard cases</h2>
     <p class="sub">Design decisions that only matter when the network is trying to kill you.</p>
     <div class="grid">
-      <div class="card"><div class="ico">🛰️</div><h3>Backhaul-tuned transport</h3><p>15s TCP keep-alives survive NAT idle drops, 256 conns/host make re-use the default, and explicit handshake &amp; response-header deadlines turn a wedged link into a 504 — never a hung goroutine.</p></div>
+      <div class="card"><div class="ico">🛰️</div><h3>Backhaul-tuned transport</h3><p>15s TCP keep-alives survive NAT idle drops, 256 conns/host make re-use the default, and explicit handshake &amp; response-header deadlines turn a wedged link into a 504, never a hung goroutine.</p></div>
       <div class="card"><div class="ico">🔀</div><h3>Health-aware failover</h3><p>Ordered targets with isolated connection pools, hysteresis so one lost probe never ejects a healthy upstream, and passive breaker reports from live traffic between probes.</p></div>
-      <div class="card"><div class="ico">🎫</div><h3>Atomic distributed limiting</h3><p>Token bucket + sliding window as single Lua scripts executed where the data lives — correctness independent of RTT, with the clock read inside Redis so every instance agrees on time.</p></div>
+      <div class="card"><div class="ico">🎫</div><h3>Atomic distributed limiting</h3><p>Token bucket + sliding window as single Lua scripts executed where the data lives, so correctness is independent of RTT, with the clock read inside Redis so every instance agrees on time.</p></div>
       <div class="card"><div class="ico">🌊</div><h3>Streaming without bufferbloat</h3><p><code>FlushInterval: -1</code> flushes after every write: chunked and SSE responses stream through even over an asymmetric uplink.</p></div>
       <div class="card"><div class="ico">🔐</div><h3>TLS 1.3 only, mTLS identity</h3><p>ECDHE forward secrecy on every session; client certificates bind identity to a tenant fingerprint; API keys stored only as SHA-256 digests.</p></div>
-      <div class="card"><div class="ico">📈</div><h3>Telemetry that never blocks</h3><p>Access logs flow through a buffered channel drained by workers — the request path does a non-blocking send, overflow is counted, and /metrics speaks Prometheus.</p></div>
+      <div class="card"><div class="ico">📈</div><h3>Telemetry that never blocks</h3><p>Access logs flow through a buffered channel drained by workers; the request path does a non-blocking send, overflow is counted, and /metrics speaks Prometheus.</p></div>
     </div>
   </div>
 </section>
@@ -165,7 +165,7 @@
     <p class="sub">From clone to failover demo in five commands.</p>
     <div class="steps">
       <div class="step"><h4>1 · Clone &amp; generate the demo PKI</h4>
-<pre>git clone https://github.com/samsha/edge-gateway
+<pre>git clone https://github.com/Saman-ghorayshi/edge-gateway
 cd edge-gateway
 bash deploy/certs/gen-certs.sh</pre></div>
       <div class="step"><h4>2 · Boot the full stack</h4>
@@ -175,7 +175,7 @@ docker compose up --build -d</pre></div>
 <pre>curl -s -H "X-API-Key: gw_demo_key_change_me" \
      http://localhost:8080/orders/echo
 <span class="c"># → {"upstream":"primary", ...}</span></pre></div>
-      <div class="step"><h4>4 · Kill the primary — watch failover</h4>
+      <div class="step"><h4>4 · Kill the primary, watch failover</h4>
 <pre>docker stop edge-upstream-primary
 curl -s -H "X-API-Key: gw_demo_key_change_me" \
      http://localhost:8080/orders/echo
@@ -214,7 +214,7 @@ docker compose up --build -d
   -e POSTGRES_DSN=postgres://... \
   -e GW_UPSTREAM_PRIMARY=http://app-a:9000 \
   -e GW_UPSTREAM_BACKUP=http://app-b:9000 \
-  ghcr.io/samsha/edge-gateway:latest</pre></div>
+  ghcr.io/saman-ghorayshi/edge-gateway:latest</pre></div>
       <div class="step"><h4>From source</h4>
 <pre>go build -o gateway ./cmd/gateway
 GW_LISTEN_ADDR=:8080 \
@@ -234,8 +234,8 @@ GW_RATE_FAIL_OPEN=true   <span class="c"># or false = fail closed</span></pre></
 <footer>
   <div class="wrap">
     edge-gateway · built in Go · MIT licensed ·
-    <a href="https://github.com/samsha/edge-gateway">source</a> ·
-    <a href="https://github.com/samsha/edge-gateway/actions">CI</a>
+    <a href="https://github.com/Saman-ghorayshi/edge-gateway">source</a> ·
+    <a href="https://github.com/Saman-ghorayshi/edge-gateway/actions">CI</a>
   </div>
 </footer>
 

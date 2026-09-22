@@ -117,7 +117,7 @@ func TestRegistryRefreshPicksUpChanges(t *testing.T) {
 	defer cancel()
 	reg.StartRefresh(ctx)
 
-	// Mutate the source (under its lock — the refresh goroutine reads it
+	// Mutate the source (under its lock; the refresh goroutine reads it
 	// concurrently), then wait for the refresh loop to adopt it.
 	src.setTenants([]Tenant{
 		{ID: "a", APIKeyHash: HashAPIKey("k1"), Enabled: true},

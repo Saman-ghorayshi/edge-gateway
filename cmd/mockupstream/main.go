@@ -48,7 +48,7 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	// /healthz — active health check target. Fails only on real failures:
+	// /healthz: active health check target. Fails only on real failures:
 	// health probes must not roll the fail-rate dice, or a healthy
 	// upstream could be ejected by chance.
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -57,7 +57,7 @@ func main() {
 		_, _ = w.Write([]byte("ok"))
 	})
 
-	// /echo — reflects method, path, headers and body back as JSON.
+	// /echo: reflects method, path, headers and body back as JSON.
 	mux.HandleFunc("/echo", func(w http.ResponseWriter, r *http.Request) {
 		if !applyLatencyAndFail(w, r, *latency, *failRate) {
 			return
@@ -90,7 +90,7 @@ func main() {
 		_, _ = w.Write([]byte(sb.String()))
 	})
 
-	// /data — chunked stream of N lines with a per-chunk delay. Used to
+	// /data: chunked stream of N lines with a per-chunk delay. Used to
 	// verify streaming (no bufferbloat) through the gateway.
 	mux.HandleFunc("/data", func(w http.ResponseWriter, r *http.Request) {
 		if !applyLatencyAndFail(w, r, *latency, *failRate) {
@@ -127,7 +127,7 @@ func main() {
 		}
 	})
 
-	// /slow — configurable stall, for exercising gateway timeouts.
+	// /slow: configurable stall, for exercising gateway timeouts.
 	mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
 		delay, err := time.ParseDuration(r.URL.Query().Get("delay"))
 		if err != nil || delay <= 0 {
@@ -142,7 +142,7 @@ func main() {
 		_, _ = w.Write([]byte("finally"))
 	})
 
-	// Root — trivial index.
+	// Root: trivial index.
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)

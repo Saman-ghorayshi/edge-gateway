@@ -80,7 +80,7 @@ func TestSingleFailureDoesNotEjectTarget(t *testing.T) {
 	chk.Start()
 	defer chk.Stop()
 
-	// A single failure — passive or probe — must leave the target in
+	// A single failure (passive or probe) must leave the target in
 	// rotation; only the threshold ejects. Passive reports make this
 	// deterministic (probe timing cannot race the assertion).
 	chk.ReportResult("a", false)

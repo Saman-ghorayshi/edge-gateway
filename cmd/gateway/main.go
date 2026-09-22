@@ -11,8 +11,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/samsha/edge-gateway/internal/config"
-	"github.com/samsha/edge-gateway/internal/server"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/config"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/server"
 )
 
 func main() {

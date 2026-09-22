@@ -92,7 +92,7 @@ func (s *Sink) Stop() {
 }
 
 // Emit hands one entry to the pipeline. Non-blocking: under overload the
-// entry is dropped and the drop counter increments — a gateway that
+// entry is dropped and the drop counter increments; a gateway that
 // protects upstreams must never queue on its own logging.
 func (s *Sink) Emit(e Entry) {
 	if s.stopping.Load() {
@@ -204,7 +204,7 @@ func (c *Counters) ObserveAuthFailure() { c.AuthFailures.Add(1) }
 func (c *Counters) ObserveRedisError() { c.RedisErrors.Add(1) }
 
 // Handler serves the counters in Prometheus text format. It renders
-// lazily from atomics — no registry, no external client library. The
+// lazily from atomics, with no registry, no external client library. The
 // sink may be nil, in which case event pipeline counters read zero.
 func (c *Counters) Handler(sink *Sink) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

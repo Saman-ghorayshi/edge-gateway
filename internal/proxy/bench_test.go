@@ -106,7 +106,7 @@ func BenchmarkProxy(b *testing.B) {
 
 // BenchmarkProxyFailover drives every request through a dead primary so
 // the measured cost includes the dial-failure detection plus the backup
-// attempt — the worst case an intermittent backhaul inflicts on a client.
+// attempt, the worst case an intermittent backhaul inflicts on a client.
 func BenchmarkProxyFailover(b *testing.B) {
 	gw := newBenchGateway(b, 0, true)
 

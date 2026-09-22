@@ -14,8 +14,8 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 
-	"github.com/samsha/edge-gateway/internal/config"
-	"github.com/samsha/edge-gateway/internal/store"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/config"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/store"
 )
 
 // testConfig returns a wired-together config for integration tests.

@@ -8,16 +8,16 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/samsha/edge-gateway/internal/metrics"
-	"github.com/samsha/edge-gateway/internal/problem"
-	"github.com/samsha/edge-gateway/internal/store"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/metrics"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/problem"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/store"
 )
 
 type tenantKey struct{}
 
 // ConfigSource is what auth reads tenant data from. *store.Registry
 // implements it. The snapshot IS the cache: Postgres is refreshed into
-// memory on a timer, so the request path performs zero database calls —
+// memory on a timer, so the request path performs zero database calls;
 // a 10k req/s gateway produces ~0 Postgres qps.
 type ConfigSource interface {
 	Snapshot() *store.Snapshot
@@ -34,7 +34,7 @@ func GetTenant(ctx context.Context) *store.Tenant {
 // Two identity mechanisms, checked in order:
 //
 //  1. API key: "X-API-Key: <raw>" or "Authorization: Bearer <raw>". Only
-//     the SHA-256 digest is compared against the snapshot — raw keys are
+//     the SHA-256 digest is compared against the snapshot; raw keys are
 //     never stored, logged, or compared in variable-time.
 //  2. mTLS: when the connection presented a client certificate, the
 //     SHA-256 of its DER matches a tenant's CertFingerprint. This binds

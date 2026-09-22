@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/samsha/edge-gateway/internal/limiter"
-	"github.com/samsha/edge-gateway/internal/metrics"
-	"github.com/samsha/edge-gateway/internal/problem"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/limiter"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/metrics"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/problem"
 )
 
 // The middleware consumes the two limiter algorithms through minimal
@@ -143,7 +143,7 @@ func ceilSeconds(d time.Duration) int64 {
 	return s
 }
 
-// clientIP extracts the remote address without trusting proxy headers —
+// clientIP extracts the remote address without trusting proxy headers:
 // the gateway is the edge; RemoteAddr is authoritative here.
 func clientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)

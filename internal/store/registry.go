@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/samsha/edge-gateway/internal/proxy"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/proxy"
 )
 
 // Snapshot is an immutable view of configuration. Readers grab the

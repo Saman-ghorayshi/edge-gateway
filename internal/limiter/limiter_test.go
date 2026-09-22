@@ -282,7 +282,7 @@ func TestSlidingWindowImpossibleCost(t *testing.T) {
 
 func TestLimiterAgainstDownRedis(t *testing.T) {
 	// A client pointed at a dead address must surface an error, not a
-	// zero-value decision — the middleware's fail-open/closed logic
+	// zero-value decision: the middleware's fail-open/closed logic
 	// depends on being able to tell the difference.
 	client := redis.NewClient(&redis.Options{
 		Addr:        "127.0.0.1:1", // nothing listens here

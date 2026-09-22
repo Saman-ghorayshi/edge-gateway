@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"runtime/debug"
 
-	"github.com/samsha/edge-gateway/internal/problem"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/problem"
 )
 
 // Recovery converts panics into RFC 7807 500 responses instead of torn

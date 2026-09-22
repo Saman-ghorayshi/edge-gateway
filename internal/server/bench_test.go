@@ -9,7 +9,7 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 
-	"github.com/samsha/edge-gateway/internal/store"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/store"
 )
 
 // miniredisRunB starts an in-memory Redis for a benchmark, with cleanup
@@ -42,9 +42,9 @@ func (h latencyUpstream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // BenchmarkGatewayStack drives high-concurrency traffic through the
-// complete production pipeline — RequestID → Recovery → SecureHeaders →
+// complete production pipeline: RequestID → Recovery → SecureHeaders →
 // AccessLog (async sink) → Auth (registry lookup) → RateLimit (token
-// bucket against Redis) → failover proxy — across varying simulated
+// bucket against Redis) → failover proxy, across varying simulated
 // upstream latencies.
 //
 //	go test -bench=. -benchmem -run='^$' -race ./internal/server

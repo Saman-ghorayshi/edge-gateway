@@ -4,7 +4,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/samsha/edge-gateway/internal/transport"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/transport"
 )
 
 // benchHTTPTransport mirrors the gateway's outbound tuning so the client

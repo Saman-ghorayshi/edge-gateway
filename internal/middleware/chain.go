@@ -2,8 +2,8 @@
 // correlation, panic recovery, secure headers, asynchronous access
 // logging, tenant authentication and distributed rate limiting.
 //
-// Middleware is plain func(http.Handler) http.Handler — no framework
-// types — so it chains with chi's router and with stdlib handlers alike.
+// Middleware is plain func(http.Handler) http.Handler, with no framework
+// types, so it chains with chi's router and with stdlib handlers alike.
 package middleware
 
 import "net/http"

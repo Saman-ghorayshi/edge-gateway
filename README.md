@@ -4,19 +4,19 @@
 
 # edge-gateway
 
-**An API gateway and distributed reverse proxy built for bad networks —
+**An API gateway and distributed reverse proxy built for bad networks:
 satellite, LTE, long-haul WAN. High-latency, variable-bandwidth,
 intermittent backhaul is the design target, not an afterthought.**
 
-[![CI](https://github.com/samsha/edge-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/samsha/edge-gateway/actions/workflows/ci.yml)
+[![CI](https://github.com/Saman-ghorayshi/edge-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/Saman-ghorayshi/edge-gateway/actions/workflows/ci.yml)
 [![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go&logoColor=white)](https://go.dev)
 [![Redis](https://img.shields.io/badge/Redis-Lua%20limiters-DC382D?logo=redis&logoColor=white)](https://redis.io)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgx%20config-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Tests](https://img.shields.io/badge/tests-race%20clean-2ea043)](#testing)
 [![License: MIT](https://img.shields.io/badge/license-MIT-d29922)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-5b8def)](https://samsha.github.io/edge-gateway/)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-5b8def)](https://saman-ghorayshi.github.io/edge-gateway/)
 
-[Live demo site](https://samsha.github.io/edge-gateway/) ·
+[Live demo site](https://saman-ghorayshi.github.io/edge-gateway/) ·
 [Quick start](#-quick-start) ·
 [Architecture](#-architecture) ·
 [Deploy](#-deployment) ·
@@ -36,7 +36,7 @@ drops idle connections in minutes, and one lost health probe is noise.
 - aggressive TCP keep-alives and large idle pools, so re-use is the default
 - deadlines on every hop, so a wedged link surfaces as a clean **504**, never a hung goroutine
 - health-check **hysteresis**, so one lost probe never ejects a healthy upstream
-- atomic **Lua rate limiting** executed inside Redis — correctness independent of RTT
+- atomic **Lua rate limiting** executed inside Redis, so correctness is independent of RTT
 - primary→backup **failover** with isolated connection pools per target
 
 <div align="center">
@@ -47,11 +47,11 @@ drops idle connections in minutes, and one lost health probe is noise.
 
 | | |
 |---|---|
-| 🔀 **Failover proxy** | Ordered primary/backup targets, each with its own `http.Transport` — a dead primary can't poison the backup's pool. Retries only rewound-able bodies; timeouts return 504 immediately; mid-stream failures are detected and never retried. |
-| 🎫 **Distributed rate limiting** | Token bucket (per-tenant throughput/burst) + sliding window (per-IP ceiling), each a single atomic Lua script. Clock read **inside Redis** — one shared time source, immune to host skew. Fail-open or fail-closed when Redis is down. |
+| 🔀 **Failover proxy** | Ordered primary/backup targets, each with its own `http.Transport`, so a dead primary can't poison the backup's pool. Retries only rewound-able bodies; timeouts return 504 immediately; mid-stream failures are detected and never retried. |
+| 🎫 **Distributed rate limiting** | Token bucket (per-tenant throughput/burst) + sliding window (per-IP ceiling), each a single atomic Lua script. Clock read **inside Redis**: one shared time source, immune to host skew. Fail-open or fail-closed when Redis is down. |
 | 🔐 **Identity & encryption** | TLS 1.3 only (ECDHE forward secrecy), optional/required **mTLS** binding client-cert fingerprints to tenants, API keys stored only as SHA-256 digests. |
-| 🗄️ **Hot configuration** | Tenants & routes from PostgreSQL with an atomic in-memory snapshot refreshed every 30s — zero DB calls on the request path. Falls back to static config if Postgres is unreachable. |
-| 🌊 **True streaming** | `FlushInterval: -1` flushes after every write — chunked/SSE bodies cross the gateway without bufferbloat on asymmetric uplinks. |
+| 🗄️ **Hot configuration** | Tenants & routes from PostgreSQL with an atomic in-memory snapshot refreshed every 30s; the request path makes zero DB calls. Falls back to static config if Postgres is unreachable. |
+| 🌊 **True streaming** | `FlushInterval: -1` flushes after every write, so chunked/SSE bodies cross the gateway without bufferbloat on asymmetric uplinks. |
 | 📈 **Telemetry that never blocks** | Async buffered-channel access logging with worker pools; overflow drops are counted. Prometheus-format `/metrics`, `/healthz`, `/readyz`. |
 | 🧾 **RFC 7807 errors** | Every gateway-generated failure is `application/problem+json` with `type/title/status/detail/instance/request_id`. |
 | 🧪 **Verified** | Race-detector-clean across all packages, latency-matrix benchmarks, and a CI job that boots the full Docker Compose stack and proves failover. |
@@ -62,13 +62,13 @@ drops idle connections in minutes, and one lost health probe is noise.
 
 ```bash
 # 1. Clone and generate the demo PKI (TLS server cert + client cert)
-git clone https://github.com/samsha/edge-gateway && cd edge-gateway
+git clone https://github.com/Saman-ghorayshi/edge-gateway && cd edge-gateway
 bash deploy/certs/gen-certs.sh
 
 # 2. Boot the whole stack: gateway, Redis, Postgres (seeded), two mock upstreams
 docker compose -f deploy/docker-compose.yml up --build -d
 
-# 3. Send a request — served by the primary
+# 3. Send a request (served by the primary)
 curl -s -H "X-API-Key: gw_demo_key_change_me" http://localhost:8080/orders/echo
 # → {"upstream":"primary", ...}
 
@@ -87,15 +87,15 @@ Telemetry: `curl http://localhost:8080/readyz` (dependency verdicts) ·
 
 ## 🏗️ Architecture
 
-The request pipeline is strictly ordered — order is a correctness property:
+The request pipeline is strictly ordered; that order is a correctness property:
 
 ```
 RequestID → Recovery → SecureHeaders → AccessLog(async) → Auth → RateLimit → FailoverProxy
 ```
 
-- **Auth must precede RateLimit** — the bucket key is the tenant ID.
-- **AccessLog wraps everything** — it records the final status of every response, including problem+json errors.
-- **The proxy owns deadlines** — per-request `context.WithTimeout` with route-level overrides; classification decides retry vs terminal (see [internal/proxy](internal/proxy)).
+- **Auth must precede RateLimit**: the bucket key is the tenant ID.
+- **AccessLog wraps everything**: it records the final status of every response, including problem+json errors.
+- **The proxy owns deadlines**: per-request `context.WithTimeout` with route-level overrides; classification decides retry vs terminal (see [internal/proxy](internal/proxy)).
 
 <details>
 <summary><b>Failure semantics of the failover loop</b></summary>
@@ -103,10 +103,10 @@ RequestID → Recovery → SecureHeaders → AccessLog(async) → Auth → RateL
 | Situation | Behavior |
 |---|---|
 | Transport error (refused/reset) on primary | Passive breaker report → retry **backup** if the body was buffered (≤ `GW_BODY_RETRY_LIMIT`, default 1 MB) and rewindable |
-| Deadline expired | **504 immediately** — the client already paid the full budget; doubling it on the backup is worse |
-| All targets marked unhealthy | Still attempted, healthy-first — stale health must not become a self-fulfilling outage |
-| Failure after response headers sent | Nothing to do — detected via a started-flag writer, never retried |
-| Oversize / streaming body | Forwarded once, untouched — a gateway must not spool unbounded uploads |
+| Deadline expired | **504 immediately**. The client already paid the full budget; doubling it on the backup is worse |
+| All targets marked unhealthy | Still attempted, healthy-first; stale health must not become a self-fulfilling outage |
+| Failure after response headers sent | Nothing to do; detected via a started-flag writer, never retried |
+| Oversize / streaming body | Forwarded once, untouched; a gateway must not spool unbounded uploads |
 
 </details>
 
@@ -123,7 +123,7 @@ tok = math.min(capacity, tok + math.max(0, now - ts) * rate / 1000.0)
 -- spend, write back, PEXPIRE, return {allowed, remaining, retry_after, reset_after}
 ```
 
-Full scripts: [internal/limiter/scripts/](internal/limiter/scripts/) —
+Full scripts: [internal/limiter/scripts/](internal/limiter/scripts/),
 embedded with `go:embed`, dispatched via `EVALSHA` with automatic `EVAL` fallback.
 
 </details>
@@ -131,14 +131,14 @@ embedded with `go:embed`, dispatched via `EVALSHA` with automatic `EVAL` fallbac
 ## 🚢 Deployment
 
 <details open>
-<summary><b>Docker Compose — full demo stack</b></summary>
+<summary><b>Docker Compose (full demo stack)</b></summary>
 
 ```bash
 bash deploy/certs/gen-certs.sh
 cd deploy && docker compose up --build -d
 ```
 
-Services: `gateway` (:8080 HTTP, :8443 TLS/mTLS), `redis` (AOF, `noeviction` —
+Services: `gateway` (:8080 HTTP, :8443 TLS/mTLS), `redis` (AOF, `noeviction`;
 limiter counters must never be evicted), `postgres` (seeded demo tenant +
 routes), `upstream-primary` (40 ms latency), `upstream-backup` (120 ms).
 All with healthchecks and ordered startup.
@@ -154,7 +154,7 @@ docker run -d -p 8080:8080 \
   -e POSTGRES_DSN=postgres://gateway:***@pg.internal:5432/gateway \
   -e GW_UPSTREAM_PRIMARY=http://app-a:9000 \
   -e GW_UPSTREAM_BACKUP=http://app-b:9000 \
-  ghcr.io/samsha/edge-gateway:latest
+  ghcr.io/saman-ghorayshi/edge-gateway:latest
 ```
 
 Images are published automatically on `v*` tags by GitHub Actions.
@@ -180,7 +180,7 @@ Without `POSTGRES_DSN`, the gateway boots in static mode: one demo tenant
 <details>
 <summary><b>Enable the docs site (GitHub Pages)</b></summary>
 
-1. Push this repo to GitHub — the **Pages** workflow deploys [docs/](docs/index.html) automatically on every push to `main`.
+1. Push this repo to GitHub; the **Pages** workflow deploys [docs/](docs/index.html) automatically on every push to `main`.
 2. One-time setting: **Settings → Pages → Source: GitHub Actions**.
 3. Your site lands at `https://<username>.github.io/edge-gateway/`.
 
@@ -200,7 +200,7 @@ simulated upstream latency. Rerun yourself: `make bench`.
 | failover path | ~0.7 ms | ~1,190 | dead primary detected, backup served |
 
 Shape matters more than numbers: ns/op scales as *latency/parallelism + overhead*
-and allocations stay flat across the matrix — that's connection pooling doing its job.
+and allocations stay flat across the matrix. That's connection pooling doing its job.
 
 ## ⚙️ Configuration
 
@@ -212,13 +212,13 @@ All settings are environment variables (12-factor). Highlights:
 | Variable | Default | Meaning |
 |---|---|---|
 | `GW_LISTEN_ADDR` | `:8080` | HTTP listener |
-| `GW_TLS_LISTEN_ADDR` / `GW_TLS_CERT` / `GW_TLS_KEY` | — | TLS listener (all three or none) |
+| `GW_TLS_LISTEN_ADDR` / `GW_TLS_CERT` / `GW_TLS_KEY` | n/a | TLS listener (all three or none) |
 | `GW_MTLS` | `none` | `none` / `optional` / `require` client certs |
-| `GW_CLIENT_CA_FILE` / `GW_UPSTREAM_CA_FILE` | — | private CA pools for mTLS / upstream TLS |
+| `GW_CLIENT_CA_FILE` / `GW_UPSTREAM_CA_FILE` | n/a | private CA pools for mTLS / upstream TLS |
 | `REDIS_ADDR` / `REDIS_PASSWORD` / `REDIS_DB` | `127.0.0.1:6379` | limiter backend |
-| `POSTGRES_DSN` | — | config source; empty = static demo mode |
+| `POSTGRES_DSN` | n/a | config source; empty = static demo mode |
 | `GW_DEMO_API_KEY` | `gw_demo_key_change_me` | fallback tenant key (static mode) |
-| `GW_UPSTREAM_PRIMARY` / `GW_UPSTREAM_BACKUP` | — | static-mode route targets |
+| `GW_UPSTREAM_PRIMARY` / `GW_UPSTREAM_BACKUP` | n/a | static-mode route targets |
 | `GW_REQUEST_TIMEOUT` | `30s` | default per-request upstream deadline |
 | `GW_BODY_RETRY_LIMIT` | `1MiB` | max body buffered for failover retries |
 | `GW_HEALTH_PATH` / `_INTERVAL` / `_TIMEOUT` / `_FAILS` / `_PASSES` | `/healthz` · 5s · 3s · 3 · 2 | active health checking |
@@ -240,7 +240,7 @@ make race            # everything under -race
 make bench           # latency-matrix benchmarks under -race
 ```
 
-CI runs on every push/PR: vet, build, race tests, a benchmark smoke — and a job
+CI runs on every push/PR: vet, build, race tests, a benchmark smoke, and a job
 that boots the **full Docker Compose stack**, waits for readiness, proves an
 authenticated request is proxied and an unauthenticated one gets a 401.
 
@@ -254,7 +254,7 @@ authenticated request is proxied and an unauthenticated one gets a 401.
 
 ## 📄 License
 
-[MIT](LICENSE) — © 2026 Saman
+[MIT](LICENSE) · © 2026 Saman
 
 <div align="center">
   <sub>Built for the places where the network is the adversary.</sub>

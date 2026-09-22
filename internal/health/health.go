@@ -2,8 +2,8 @@
 //
 // Each target gets one goroutine that probes on an interval (with jitter
 // so a fleet of gateways does not stampede the upstream in lockstep).
-// State transitions use hysteresis on both sides — N consecutive failures
-// to go down, M consecutive passes to come back — which prevents flapping
+// State transitions use hysteresis on both sides: N consecutive failures
+// to go down, M consecutive passes to come back, which prevents flapping
 // on a lossy link where one dropped probe must not eject a healthy
 // upstream from rotation.
 //
@@ -23,7 +23,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/samsha/edge-gateway/internal/transport"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/transport"
 )
 
 // Config controls probe cadence and hysteresis thresholds.

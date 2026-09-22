@@ -1,4 +1,4 @@
-module github.com/samsha/edge-gateway
+module github.com/Saman-ghorayshi/edge-gateway
 
 go 1.25.0
 

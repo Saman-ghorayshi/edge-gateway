@@ -1,7 +1,7 @@
 // Package proxy implements the failover reverse proxy: requests are
 // matched against route table entries (longest path prefix wins) and
-// forwarded to an ordered list of upstream targets — primary first,
-// backup second — with health-aware ordering and safe retries.
+// forwarded to an ordered list of upstream targets, primary first,
+// backup second, with health-aware ordering and safe retries.
 //
 // Failure semantics on a flaky backhaul:
 //
@@ -34,8 +34,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/samsha/edge-gateway/internal/problem"
-	"github.com/samsha/edge-gateway/internal/transport"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/problem"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/transport"
 )
 
 // Route is one proxied entry of the route table.
@@ -356,7 +356,7 @@ attemptLoop:
 
 			// A body that cannot be rewound cannot be replayed against
 			// another target: stop here and report the failure. (A plain
-			// `break` would only leave the switch — hence the label.)
+			// `break` would only leave the switch, hence the label.)
 			if !prep.retryable {
 				break attemptLoop
 			}
@@ -612,7 +612,7 @@ func (fp *FailoverProxy) prepareBody(r *http.Request) preparedBody {
 			req.GetBody = func() (io.ReadCloser, error) {
 				return io.NopCloser(bytes.NewReader(data)), nil
 			}
-			// After buffering, the length is known exactly — including the
+			// After buffering, the length is known exactly, including the
 			// chunked-upload case (-1) the client may have sent.
 			req.ContentLength = int64(len(data))
 		},
