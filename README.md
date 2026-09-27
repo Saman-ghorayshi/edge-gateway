@@ -234,6 +234,12 @@ All settings are environment variables (12-factor). Highlights:
 
 </details>
 
+## 📦 Reproducible builds
+
+Dependencies are **vendored** (`vendor/`), so `docker compose build`
+works with no network access at all: broken DNS filters and dead
+corporate proxies cannot break a release build.
+
 ## 🧪 Testing
 
 ```bash

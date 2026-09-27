@@ -27,3 +27,6 @@ Thumbs.db
 *.out
 *.test
 coverage.txt
+
+# build scratch logs
+deploy/build*.log
