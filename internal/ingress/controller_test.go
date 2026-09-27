@@ -394,3 +394,42 @@ func waitFor(t *testing.T, timeout time.Duration, cond func() bool, msg string) 
 	}
 	t.Fatalf("condition not met within %v: %s", timeout, msg)
 }
+
+
+func TestForeignIngressClassSkipped(t *testing.T) {
+	fk := newFakeKube()
+	ours := mkIngress("ours", "default",
+		IngressPath{Path: "/ours", PathType: "Prefix", Backend: mkBackend("svc", 80)})
+	theirs := mkIngress("theirs", "default",
+		IngressPath{Path: "/theirs", PathType: "Prefix", Backend: mkBackend("svc", 80)})
+	theirs.Spec.IngressClassName = &[]string{"nginx"}[0]
+	fk.ingresses = append(fk.ingresses, ours, theirs)
+	fk.endpoints = append(fk.endpoints, Endpoints{
+		Metadata: ObjectMeta{Name: "svc", Namespace: "default"},
+		Subsets: []EndpointSubset{{
+			Addresses: []EndpointAddress{{IP: "10.0.0.1"}},
+			Ports:     []EndpointPort{{Port: 8080}},
+		}},
+	})
+
+	fp, err := proxy.New(proxy.Defaults(), staticHealth{}, nil, silent())
+	if err != nil {
+		t.Fatalf("proxy: %v", err)
+	}
+	ctl, err := New(&Client{}, fp, silent())
+	if err != nil {
+		t.Fatalf("controller: %v", err)
+	}
+	ctl.SetIngressClass("edge-gateway")
+	ctl.mu.Lock()
+	ctl.ingresses["default/ours"] = ours
+	ctl.ingresses["default/theirs"] = theirs
+	ctl.endpoints["default/svc"] = fk.endpoints[0]
+	ctl.mu.Unlock()
+	ctl.rebuild()
+
+	routes := ctl.Routes()
+	if len(routes) != 1 || routes[0].PathPrefix != "/ours" {
+		t.Fatalf("routes = %+v, want only the /ours ingress", routes)
+	}
+}

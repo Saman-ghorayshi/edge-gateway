@@ -287,6 +287,9 @@ func (fp *FailoverProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	route = rt.Name
+	// Attribute the response (and the access-log entry) to the route;
+	// set before any write so it lands in the client-visible headers.
+	w.Header().Set("X-GW-Route", rt.Name)
 
 	prep := fp.prepareBody(r)
 	if prep.err != nil {

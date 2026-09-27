@@ -29,6 +29,10 @@ type Controller struct {
 	client *Client
 	logger *slog.Logger
 	fp     *proxy.FailoverProxy
+	// class is the ingress class this controller serves. Ingresses with
+	// a different (or foreign, e.g. "nginx") class are left alone; an
+	// empty spec class (legacy ingresses) is honored.
+	class string
 
 	mu        sync.RWMutex
 	ingresses map[string]Ingress   // key: namespace/name
@@ -43,6 +47,9 @@ type Controller struct {
 func NewProxy(cfg proxy.Config, logger *slog.Logger) (*proxy.FailoverProxy, error) {
 	return proxy.New(cfg, staticHealth{}, nil, logger)
 }
+
+// SetIngressClass restricts the controller to ingresses of this class.
+func (ctl *Controller) SetIngressClass(class string) { ctl.class = class }
 
 // New builds a controller around a proxy. The proxy's routes are
 // replaced on every cluster event.
@@ -194,8 +201,11 @@ func (ctl *Controller) rebuild() {
 
 	routes := make([]proxy.Route, 0, len(ctl.ingresses))
 	for _, ing := range ctl.ingresses {
-		// Minimal controller: only our own ingress class is served when
-		// set; empty (legacy) ingresses are also honored.
+		// Only serve ingresses assigned to us (or legacy ones without a
+		// class); foreign controllers keep their traffic.
+		if ing.Spec.IngressClassName != nil && *ing.Spec.IngressClassName != ctl.class {
+			continue
+		}
 		ns := ing.Metadata.Namespace
 		for ri, rule := range ing.Spec.Rules {
 			if rule.HTTP == nil {

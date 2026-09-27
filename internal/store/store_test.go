@@ -148,6 +148,12 @@ func (m *mutableSource) setTenants(ts []Tenant) {
 	m.tenants = ts
 }
 
+func (m *mutableSource) setRoutes(rs []Route) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.routes = rs
+}
+
 func (m *mutableSource) Tenants(ctx context.Context) ([]Tenant, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

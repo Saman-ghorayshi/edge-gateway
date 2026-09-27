@@ -33,6 +33,7 @@ func AccessLog(sink *metrics.Sink, counters *metrics.Counters) Middleware {
 					Duration:  time.Since(start),
 					RequestID: GetRequestID(r.Context()),
 					Tenant:    tenantID(r),
+					Route:     rec.Header().Get("X-GW-Route"),
 					RemoteIP:  remoteIP(r),
 				})
 			}

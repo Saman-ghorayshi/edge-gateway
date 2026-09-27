@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -42,8 +43,11 @@ type Server struct {
 
 	counters *metrics.Counters
 	sink     *metrics.Sink
-	checker  *health.Checker
-	fp       *proxy.FailoverProxy
+
+	checkerMu sync.Mutex
+	checker   *health.Checker
+
+	fp *proxy.FailoverProxy
 
 	httpSrv *http.Server
 	tlsSrv  *http.Server
@@ -206,6 +210,49 @@ func (s *Server) waitForRedis() error {
 	return nil
 }
 
+// healthChecker returns the current checker under the swap mutex.
+func (s *Server) healthChecker() *health.Checker {
+	s.checkerMu.Lock()
+	defer s.checkerMu.Unlock()
+	return s.checker
+}
+
+// applySnapshot pushes a configuration snapshot into the live components:
+// the proxy route table always, and the health checker whenever the set
+// of upstream targets changed. Called from the registry's refresh
+// goroutine, so it must stay fast (checker construction does no I/O).
+func (s *Server) applySnapshot(snap *store.Snapshot) {
+	s.fp.SetRoutes(snap.Routes)
+
+	if s.healthChecker().SameTargets(targetSpecs(snap.Routes)) {
+		return
+	}
+	newChk, err := health.New(health.Config{
+		Interval:      s.cfg.HealthInterval,
+		Timeout:       s.cfg.HealthTimeout,
+		Path:          s.cfg.HealthPath,
+		FailThreshold: s.cfg.HealthFails,
+		PassThreshold: s.cfg.HealthPasses,
+	}, targetSpecs(snap.Routes), s.logger)
+	if err != nil {
+		s.logger.Warn("server: health checker rebuild failed, keeping previous",
+			"error", err)
+		return
+	}
+	newChk.Start()
+
+	s.checkerMu.Lock()
+	old := s.checker
+	s.checker = newChk
+	s.checkerMu.Unlock()
+
+	if old != nil {
+		old.Stop()
+	}
+	s.logger.Info("server: configuration applied",
+		"routes", len(snap.Routes), "targets", len(targetSpecs(snap.Routes)))
+}
+
 // Handler builds the full request pipeline plus the operational endpoints.
 func (s *Server) Handler() http.Handler {
 	r := chi.NewRouter()
@@ -307,7 +354,7 @@ func (s *Server) handleReady(w http.ResponseWriter, req *http.Request) {
 
 	// At least one healthy upstream target.
 	names := targetNames(routes)
-	alive := s.checker.AliveCount(names)
+	alive := s.healthChecker().AliveCount(names)
 	if len(names) > 0 && alive == 0 {
 		deps = append(deps, dep{Name: "upstreams", Ok: false, Detail: "no healthy upstream"})
 		ready = false
@@ -362,11 +409,12 @@ func targetNames(routes []proxy.Route) []string {
 // Run starts the listeners, background loops, and blocks until ctx is
 // canceled (SIGINT/SIGTERM), then shuts everything down gracefully.
 func (s *Server) Run(ctx context.Context) error {
+	s.registry.OnChange(s.applySnapshot)
 	s.registry.StartRefresh(ctx)
 	s.sink.Start()
-	s.checker.Start()
+	s.healthChecker().Start()
 	defer func() {
-		s.checker.Stop()
+		s.healthChecker().Stop()
 		s.sink.Stop()
 		s.fp.Stop()
 	}()

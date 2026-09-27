@@ -162,6 +162,25 @@ func (c *Checker) Stop() {
 	c.client.CloseIdleConnections()
 }
 
+// SameTargets reports whether the given specs describe exactly the set
+// of targets this checker already probes (names and URLs, unordered).
+// Config refreshes use it to skip rebuilds that would change nothing.
+func (c *Checker) SameTargets(specs []TargetSpec) bool {
+	if len(specs) != len(c.targets) {
+		return false
+	}
+	have := make(map[string]string, len(c.targets))
+	for _, t := range c.targets {
+		have[t.spec.Name] = t.spec.BaseURL
+	}
+	for _, spec := range specs {
+		if url, ok := have[spec.Name]; !ok || url != spec.BaseURL {
+			return false
+		}
+	}
+	return true
+}
+
 // Alive reports whether the named target is currently in rotation.
 // Unknown targets report false.
 func (c *Checker) Alive(name string) bool {

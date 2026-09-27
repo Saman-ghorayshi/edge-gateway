@@ -23,9 +23,10 @@ import (
 
 func main() {
 	var (
-		listen = flag.String("listen", ":8080", "HTTP listen address")
-		apiURL = flag.String("api", "", "API server URL; empty = in-cluster config")
-		token  = flag.String("token", "", "bearer token when -api is set")
+		listen   = flag.String("listen", ":8080", "HTTP listen address")
+		apiURL   = flag.String("api", "", "API server URL; empty = in-cluster config")
+		token    = flag.String("token", "", "bearer token when -api is set")
+		ingClass = flag.String("ingress-class", "edge-gateway", "serve only ingresses of this class (empty spec class is also served)")
 	)
 	flag.Parse()
 
@@ -58,6 +59,7 @@ func main() {
 		logger.Error("controller", "error", err)
 		os.Exit(1)
 	}
+	ctl.SetIngressClass(*ingClass)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

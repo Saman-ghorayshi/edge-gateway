@@ -15,6 +15,7 @@ import (
 	"github.com/alicebob/miniredis/v2"
 
 	"github.com/Saman-ghorayshi/edge-gateway/internal/config"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/proxy"
 	"github.com/Saman-ghorayshi/edge-gateway/internal/store"
 )
 
@@ -299,5 +300,72 @@ func TestEndToEndUpstreamTimeout504(t *testing.T) {
 	}
 	if problem["title"] != "Gateway Timeout" {
 		t.Errorf("title = %v", problem["title"])
+	}
+}
+
+
+// TestApplySnapshotSwapsRoutesAndChecker verifies the live-config path:
+// applying a snapshot reprograms the proxy and rebuilds the health
+// checker only when the target set actually changed.
+func TestApplySnapshotSwapsRoutesAndChecker(t *testing.T) {
+	up1 := upstreamEcho("primary")
+	defer up1.Close()
+	up2 := upstreamEcho("secondary")
+	defer up2.Close()
+
+	srv, _ := newTestServer(t, up1.URL, up1.URL, store.Tenant{
+		ID: "t1", APIKeyHash: store.HashAPIKey("gw_test_key"),
+		RatePerSec: 100, Burst: 100, Enabled: true,
+	})
+	srv.checker.Start()
+	defer srv.healthChecker().Stop()
+
+	req := func() string {
+		r := httptest.NewRequest(http.MethodGet, "/api/x", nil)
+		r.Header.Set("X-API-Key", "gw_test_key")
+		out := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(out, r)
+		return out.Header().Get("X-Upstream-Name")
+	}
+
+	if got := req(); got != "primary" {
+		t.Fatalf("before refresh served by %q", got)
+	}
+
+	// Same target set (primary AND backup, like the demo config): the
+	// apply must be a no-op for the checker.
+	before := srv.healthChecker()
+	srv.applySnapshot(&store.Snapshot{
+		TenantsByKeyHash:     map[string]*store.Tenant{},
+		TenantsByFingerprint: map[string]*store.Tenant{},
+		Routes: []proxy.Route{{
+			Name: "default", PathPrefix: "/",
+			PrimaryURL: up1.URL, BackupURL: up1.URL,
+		}},
+	})
+	if srv.healthChecker() != before {
+		t.Error("unchanged targets must not rebuild the checker")
+	}
+
+	// New upstream: proxy reprogrammed AND checker rebuilt.
+	srv.applySnapshot(&store.Snapshot{
+		TenantsByKeyHash:     map[string]*store.Tenant{},
+		TenantsByFingerprint: map[string]*store.Tenant{},
+		Routes:               []proxy.Route{{Name: "default", PathPrefix: "/", PrimaryURL: up2.URL}},
+	})
+	if srv.healthChecker() == before {
+		t.Error("changed targets must rebuild the checker")
+	}
+	if got := req(); got != "secondary" {
+		t.Fatalf("after refresh served by %q, want secondary", got)
+	}
+
+	// The access log attribution header must carry the route name.
+	r := httptest.NewRequest(http.MethodGet, "/api/x", nil)
+	r.Header.Set("X-API-Key", "gw_test_key")
+	out := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(out, r)
+	if out.Header().Get("X-GW-Route") != "default" {
+		t.Errorf("X-GW-Route = %q, want default", out.Header().Get("X-GW-Route"))
 	}
 }

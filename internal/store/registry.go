@@ -42,8 +42,19 @@ type Registry struct {
 
 	snap atomic.Pointer[Snapshot]
 
-	mu      sync.Mutex
-	loading bool
+	mu       sync.Mutex
+	loading  bool
+	onChange func(*Snapshot)
+}
+
+// OnChange registers a callback invoked after every successful load
+// (including the initial one) with the fresh snapshot. Callbacks run on
+// the refresh goroutine and must be fast: a slow callback delays later
+// refreshes. Re-registering replaces the previous callback.
+func (r *Registry) OnChange(fn func(*Snapshot)) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.onChange = fn
 }
 
 // NewRegistry performs the initial load synchronously: callers get a hard
@@ -130,6 +141,13 @@ func (r *Registry) load(ctx context.Context) (int, error) {
 	}
 
 	r.snap.Store(snap)
+
+	r.mu.Lock()
+	cb := r.onChange
+	r.mu.Unlock()
+	if cb != nil {
+		cb(snap)
+	}
 	return len(tenants), nil
 }
 
