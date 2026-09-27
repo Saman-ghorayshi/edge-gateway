@@ -38,17 +38,6 @@ import (
 	"github.com/Saman-ghorayshi/edge-gateway/internal/transport"
 )
 
-// routeKey carries the resolved route name in the request context so
-// downstream middleware (access log) can attribute latency per route.
-type routeKey struct{}
-
-// RouteFromContext returns the route name the proxy resolved for this
-// request, or "" when the proxy has not run.
-func RouteFromContext(ctx context.Context) string {
-	name, _ := ctx.Value(routeKey{}).(string)
-	return name
-}
-
 // Route is one proxied entry of the route table.
 type Route struct { // Name is a stable identifier for logs and metrics (e.g. "payments").
 	Name string
@@ -135,13 +124,17 @@ type Observer interface {
 	ObserveFailover(route string)
 	ObserveUpstreamTimeout(route string)
 	ObserveUpstreamError(route string)
+	// ObserveDuration records one proxied request's total duration for
+	// the resolved route (seconds), feeding the latency histograms.
+	ObserveDuration(route string, seconds float64)
 }
 
 type noopObserver struct{}
 
-func (noopObserver) ObserveFailover(string)        {}
-func (noopObserver) ObserveUpstreamTimeout(string) {}
-func (noopObserver) ObserveUpstreamError(string)   {}
+func (noopObserver) ObserveFailover(string)                  {}
+func (noopObserver) ObserveUpstreamTimeout(string)           {}
+func (noopObserver) ObserveUpstreamError(string)             {}
+func (noopObserver) ObserveDuration(string, float64)         {}
 
 // FailoverProxy is an http.Handler.
 type FailoverProxy struct {
@@ -277,14 +270,23 @@ func (fp *FailoverProxy) orderTargets(rt Route) []TargetRef {
 // ServeHTTP resolves the route, prepares the body for possible failover,
 // and attempts targets in health-aware order.
 func (fp *FailoverProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	start := time.Now()
+	var route string
+	defer func() {
+		// The proxy records per-route latency itself: a child handler's
+		// r.WithContext does not propagate back to this caller's context,
+		// so downstream middleware cannot know the resolved route.
+		if route != "" {
+			fp.observer.ObserveDuration(route, time.Since(start).Seconds())
+		}
+	}()
+
 	rt, ok := fp.Resolve(r.URL.Path)
 	if !ok {
 		problem.Write(w, r, problem.NotFound(r.URL.Path))
 		return
 	}
-	// Stamp the resolved route for downstream telemetry (the access-log
-	// middleware reads it to record per-route latency histograms).
-	r = r.WithContext(context.WithValue(r.Context(), routeKey{}, rt.Name))
+	route = rt.Name
 
 	prep := fp.prepareBody(r)
 	if prep.err != nil {

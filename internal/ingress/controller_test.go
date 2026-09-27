@@ -320,6 +320,51 @@ func TestExactPathTypeSkipped(t *testing.T) {
 	}
 }
 
+func TestDeletedIngressRemovesRoute(t *testing.T) {
+	// A DELETED event drops the object from controller state; the next
+	// rebuild must remove its routes from the proxy table.
+	fk := newFakeKube()
+	fk.ingresses = append(fk.ingresses, mkIngress("a", "default",
+		IngressPath{Path: "/a", PathType: "Prefix", Backend: mkBackend("svc", 80)}))
+	fk.endpoints = append(fk.endpoints, Endpoints{
+		Metadata: ObjectMeta{Name: "svc", Namespace: "default"},
+		Subsets: []EndpointSubset{{
+			Addresses: []EndpointAddress{{IP: "10.0.0.1"}},
+			Ports:     []EndpointPort{{Port: 8080}},
+		}},
+	})
+
+	fp, err := proxy.New(proxy.Defaults(), staticHealth{}, nil, silent())
+	if err != nil {
+		t.Fatalf("proxy: %v", err)
+	}
+	ctl, err := New(&Client{}, fp, silent())
+	if err != nil {
+		t.Fatalf("controller: %v", err)
+	}
+	ctl.mu.Lock()
+	ctl.ingresses["default/a"] = fk.ingresses[0]
+	ctl.endpoints["default/svc"] = fk.endpoints[0]
+	ctl.mu.Unlock()
+	ctl.rebuild()
+	if ctl.RouteCount() != 1 {
+		t.Fatalf("routes = %d, want 1", ctl.RouteCount())
+	}
+
+	// The ingress is deleted in the cluster.
+	ctl.mu.Lock()
+	delete(ctl.ingresses, "default/a")
+	ctl.mu.Unlock()
+	ctl.rebuild()
+
+	if ctl.RouteCount() != 0 {
+		t.Fatalf("routes after delete = %d, want 0", ctl.RouteCount())
+	}
+	if len(ctl.Routes()) != 0 {
+		t.Fatalf("proxy table not cleared: %+v", ctl.Routes())
+	}
+}
+
 func TestInClusterConfigFailsGracefullyOutsidePod(t *testing.T) {
 	// On Windows dev boxes the service account path does not exist; the
 	// constructor must return an error, not panic.

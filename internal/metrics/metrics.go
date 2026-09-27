@@ -198,6 +198,13 @@ func (c *Counters) ObserveUpstreamTimeout(string) { c.UpstreamTimeouts.Add(1) }
 // ObserveUpstreamError implements proxy.Observer.
 func (c *Counters) ObserveUpstreamError(string) { c.UpstreamErrors.Add(1) }
 
+// ObserveDuration records a request duration into the route histogram.
+func (c *Counters) ObserveDuration(route string, seconds float64) {
+	if c.Histograms != nil {
+		c.Histograms.Observe(route, seconds)
+	}
+}
+
 // ObserveRateLimitDeny records a 429 (either algorithm).
 func (c *Counters) ObserveRateLimitDeny() { c.LimiterDeny.Add(1) }
 

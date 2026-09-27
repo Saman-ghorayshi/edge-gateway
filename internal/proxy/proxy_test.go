@@ -64,6 +64,7 @@ type stubObserver struct {
 func (o *stubObserver) ObserveFailover(string)        { o.mu.Lock(); o.failovers++; o.mu.Unlock() }
 func (o *stubObserver) ObserveUpstreamTimeout(string) { o.mu.Lock(); o.timeouts++; o.mu.Unlock() }
 func (o *stubObserver) ObserveUpstreamError(string)   { o.mu.Lock(); o.errors++; o.mu.Unlock() }
+func (o *stubObserver) ObserveDuration(string, float64) {}
 
 // failoverCount reads the counter under the lock for race-free asserts.
 func (o *stubObserver) failoverCount() int {
