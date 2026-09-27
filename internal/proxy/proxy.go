@@ -38,9 +38,19 @@ import (
 	"github.com/Saman-ghorayshi/edge-gateway/internal/transport"
 )
 
+// routeKey carries the resolved route name in the request context so
+// downstream middleware (access log) can attribute latency per route.
+type routeKey struct{}
+
+// RouteFromContext returns the route name the proxy resolved for this
+// request, or "" when the proxy has not run.
+func RouteFromContext(ctx context.Context) string {
+	name, _ := ctx.Value(routeKey{}).(string)
+	return name
+}
+
 // Route is one proxied entry of the route table.
-type Route struct {
-	// Name is a stable identifier for logs and metrics (e.g. "payments").
+type Route struct {	// Name is a stable identifier for logs and metrics (e.g. "payments").
 	Name string
 	// PathPrefix is matched against the request path; the longest prefix
 	// in the table wins.
@@ -272,6 +282,9 @@ func (fp *FailoverProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		problem.Write(w, r, problem.NotFound(r.URL.Path))
 		return
 	}
+	// Stamp the resolved route for downstream telemetry (the access-log
+	// middleware reads it to record per-route latency histograms).
+	r = r.WithContext(context.WithValue(r.Context(), routeKey{}, rt.Name))
 
 	prep := fp.prepareBody(r)
 	if prep.err != nil {

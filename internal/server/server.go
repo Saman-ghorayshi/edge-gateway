@@ -61,7 +61,9 @@ func New(cfg *config.Config, logger *slog.Logger) (*Server, error) {
 		logger = slog.Default()
 	}
 
-	s := &Server{cfg: cfg, logger: logger, counters: &metrics.Counters{}}
+	s := &Server{cfg: cfg, logger: logger, counters: &metrics.Counters{
+		Histograms: metrics.NewHistogramRegistry(),
+	}}
 
 	// --- Redis ----------------------------------------------------------
 	rdb := redis.NewClient(&redis.Options{

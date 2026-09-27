@@ -166,6 +166,10 @@ type Counters struct {
 	UpstreamErrors   atomic.Int64
 	RedisErrors      atomic.Int64
 	LimiterDeny      atomic.Int64
+
+	// Histograms holds per-route request-duration histograms. Nil is
+	// allowed (then no duration series are exported).
+	Histograms *HistogramRegistry
 }
 
 // ObserveStatus records a finished response's class.
@@ -232,6 +236,10 @@ func (c *Counters) Handler(sink *Sink) http.Handler {
 		writeCounter("edge_gateway_redis_errors_total", "Redis errors on the limiter path.", c.RedisErrors.Load())
 		writeCounter("edge_gateway_events_dropped_total", "Access-log entries dropped on overflow.", dropped)
 		writeCounter("edge_gateway_events_emitted_total", "Access-log entries accepted.", emitted)
+
+		if c.Histograms != nil {
+			c.Histograms.WritePrometheus(&b, "edge_gateway_request_duration_seconds")
+		}
 
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 		w.Header().Set("Content-Length", strconv.Itoa(b.Len()))

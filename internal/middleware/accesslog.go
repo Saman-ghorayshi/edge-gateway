@@ -7,12 +7,13 @@ import (
 	"time"
 
 	"github.com/Saman-ghorayshi/edge-gateway/internal/metrics"
+	"github.com/Saman-ghorayshi/edge-gateway/internal/proxy"
 )
 
 // AccessLog publishes one Entry per request to the asynchronous metrics
-// sink and records the response status into the hot-path counters. The
-// sink never blocks the request: under overload it drops (counted), so
-// this middleware is safe even during Redis/upstream incidents.
+// sink, records the response status into the hot-path counters, and
+// observes the request duration into the per-route latency histogram
+// when the histogram registry is wired up.
 func AccessLog(sink *metrics.Sink, counters *metrics.Counters) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -23,6 +24,13 @@ func AccessLog(sink *metrics.Sink, counters *metrics.Counters) Middleware {
 
 			counters.ObserveStatus(rec.status)
 
+			duration := time.Since(start)
+			if h := counters.Histograms; h != nil {
+				if route := proxy.RouteFromContext(r.Context()); route != "" {
+					h.Observe(route, duration.Seconds())
+				}
+			}
+
 			if sink != nil {
 				sink.Emit(metrics.Entry{
 					Time:      start,
@@ -30,7 +38,7 @@ func AccessLog(sink *metrics.Sink, counters *metrics.Counters) Middleware {
 					Path:      r.URL.Path,
 					Status:    rec.status,
 					Bytes:     rec.bytes,
-					Duration:  time.Since(start),
+					Duration:  duration,
 					RequestID: GetRequestID(r.Context()),
 					Tenant:    tenantID(r),
 					RemoteIP:  remoteIP(r),
