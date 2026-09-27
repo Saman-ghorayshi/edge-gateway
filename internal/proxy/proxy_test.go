@@ -65,6 +65,13 @@ func (o *stubObserver) ObserveFailover(string)        { o.mu.Lock(); o.failovers
 func (o *stubObserver) ObserveUpstreamTimeout(string) { o.mu.Lock(); o.timeouts++; o.mu.Unlock() }
 func (o *stubObserver) ObserveUpstreamError(string)   { o.mu.Lock(); o.errors++; o.mu.Unlock() }
 
+// failoverCount reads the counter under the lock for race-free asserts.
+func (o *stubObserver) failoverCount() int {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.failovers
+}
+
 func mustProxy(t *testing.T, cfg Config, hs *stubHealth) (*FailoverProxy, *stubObserver) {
 	t.Helper()
 	obs := &stubObserver{}

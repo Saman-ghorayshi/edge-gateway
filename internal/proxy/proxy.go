@@ -545,6 +545,10 @@ func (aw *attemptWriter) Hijack() (conn net.Conn, rw *bufio.ReadWriter, err erro
 	if !ok {
 		return nil, nil, errors.New("proxy: underlying response writer is not a Hijacker")
 	}
+	// An upgraded connection (WebSocket and friends) leaves the HTTP
+	// world: the failover loop must treat it as committed from here on,
+	// exactly like a response whose headers were already sent.
+	aw.started.Store(true)
 	return hj.Hijack()
 }
 
