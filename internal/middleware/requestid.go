@@ -33,6 +33,10 @@ func RequestID(next http.Handler) http.Handler {
 		}
 
 		w.Header().Set(RequestIDHeader, id)
+		// Stamp the inbound request too, so downstream components that
+		// forward request headers (the failover proxy) always propagate
+		// the id upstream, even when the client did not send one.
+		r.Header.Set(RequestIDHeader, id)
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), requestIDKey{}, id)))
 	})
 }
