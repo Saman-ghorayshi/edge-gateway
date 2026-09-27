@@ -1,0 +1,43 @@
+# Production edge region: gateway + local Redis only. Config is static
+# (env), upstreams are region-local, no Postgres dependency at the edge.
+services:
+  gateway:
+    image: ghcr.io/saman-ghorayshi/edge-gateway:latest
+    container_name: edge-gateway
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    environment:
+      GW_LISTEN_ADDR: ":8080"
+      GW_TLS_LISTEN_ADDR: ":8443"
+      GW_TLS_CERT: "/certs/gateway.crt"
+      GW_TLS_KEY: "/certs/gateway.key"
+      GW_DEMO_API_KEY: "${GW_DEMO_API_KEY:?set in .env}"
+      GW_UPSTREAM_PRIMARY: "${GW_UPSTREAM_PRIMARY:?set in .env}"
+      GW_UPSTREAM_BACKUP: "${GW_UPSTREAM_BACKUP:?set in .env}"
+      REDIS_ADDR: "redis:6379"
+      GW_REQUEST_TIMEOUT: "30s"
+      GW_RATE_FAIL_OPEN: "true"
+      GW_LOG_LEVEL: "info"
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: edge-redis
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - redisdata:/data
+    restart: unless-stopped
+
+volumes:
+  redisdata:

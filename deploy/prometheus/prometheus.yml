@@ -1,0 +1,17 @@
+# Prometheus scrape configuration for the edge-gateway demo stack.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: edge-gateway
+    static_configs:
+      - targets: ["gateway:8080"]
+    # The gateway exports:
+    #   edge_gateway_requests_total / responses_{2,3,4,5}xx_total
+    #   edge_gateway_request_duration_seconds_bucket{route,le} (+_sum/_count)
+    #   edge_gateway_failovers_total, upstream_timeouts_total,
+    #   edge_gateway_rate_limited_total, redis_errors_total, ...
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

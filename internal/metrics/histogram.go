@@ -72,16 +72,17 @@ func (h *Histogram) Quantile(q float64) float64 {
 
 	var cumulative int64
 	var lower float64 // upper bound of the previous bucket
-	for i, c := range h.counts {
-		cumulative += c.Load()
+	for i := range h.counts {
+		cur := h.counts[i].Load()
+		cumulative += cur
 		ub := h.bucketBound(i)
 		if float64(cumulative) >= rank {
 			if i == 0 {
 				// All mass at or below the first bound: interpolate in [0, ub].
 				return ub * (rank / float64(cumulative))
 			}
-			prevCount := cumulative - c.Load()
-			frac := (rank - float64(prevCount)) / float64(c.Load())
+			prevCount := cumulative - cur
+			frac := (rank - float64(prevCount)) / float64(cur)
 			return lower + (ub-lower)*frac
 		}
 		lower = ub
@@ -102,8 +103,8 @@ func (h *Histogram) writePrometheus(b *strings.Builder, name, route string) {
 	fmt.Fprintf(b, "# HELP %s Request duration for one route.\n# TYPE %s histogram\n", name, name)
 
 	var cumulative int64
-	for i, c := range h.counts {
-		cumulative += c.Load()
+	for i := range h.counts {
+		cumulative += h.counts[i].Load()
 		le := "+Inf"
 		if i < len(h.buckets) {
 			le = formatFloat(h.buckets[i])

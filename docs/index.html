@@ -96,6 +96,7 @@
       <a href="#architecture">Architecture</a>
       <a href="#features">Features</a>
       <a href="#quickstart">Quick start</a>
+      <a href="#observability">Observability</a>
       <a href="#benchmarks">Benchmarks</a>
       <a href="#deploy">Deploy</a>
       <a href="https://github.com/Saman-ghorayshi/edge-gateway">GitHub</a>
@@ -180,6 +181,19 @@ docker compose up --build -d</pre></div>
 curl -s -H "X-API-Key: gw_demo_key_change_me" \
      http://localhost:8080/orders/echo
 <span class="c"># → {"upstream":"backup", ...}</span></pre></div>
+    </div>
+  </div>
+</section>
+
+<section id="observability">
+  <div class="wrap">
+    <h2>Observability built in</h2>
+    <p class="sub">Prometheus scrapes per-route latency histograms; Grafana ships provisioned with the dashboard. The compose demo brings both up.</p>
+    <div class="grid">
+      <div class="card"><div class="ico">📏</div><h3>Latency histograms</h3><p>Every route records a cumulative histogram: p50/p95/p99 with one PromQL query (<code>histogram_quantile</code> over <code>edge_gateway_request_duration_seconds_bucket</code>).</p></div>
+      <div class="card"><div class="ico">📊</div><h3>Provisioned Grafana</h3><p>Six panels, zero clicks: RPS by status class, latency quantiles per route, failover/timeout/error rates, throttling, and async-log pipeline health (emitted vs dropped).</p></div>
+      <div class="card"><div class="ico">🧩</div><h3>A library fell out</h3><p>The circuit breaker pattern lives in its own dependency-free package (<code>pkg/circuitbreaker</code>): closed/open/half-open, injectable clock, race-clean. <code>go get</code> it for any Go service.</p></div>
+      <div class="card"><div class="ico">☸️</div><h3>Runs as an ingress</h3><p>A minimal Kubernetes ingress controller (no client-go, raw watch API) turns Ingress objects into failover routes: ready pods become primary/backup targets.</p></div>
     </div>
   </div>
 </section>

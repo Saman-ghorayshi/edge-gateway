@@ -1,0 +1,60 @@
+# edge-gateway as a minimal ingress controller. It programs its
+# failover proxy from Ingress objects: every Prefix path becomes a route
+# whose primary/backup targets are ready pod endpoints.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge-gateway
+  namespace: edge-gateway
+  labels:
+    app: edge-gateway
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: edge-gateway
+  template:
+    metadata:
+      labels:
+        app: edge-gateway
+    spec:
+      serviceAccountName: edge-gateway
+      containers:
+        - name: edge-gateway
+          image: ghcr.io/saman-ghorayshi/edge-gateway:latest
+          args: ["-listen", ":8080"]
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: edge-gateway
+  namespace: edge-gateway
+spec:
+  selector:
+    app: edge-gateway
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+  type: LoadBalancer

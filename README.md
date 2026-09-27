@@ -52,7 +52,8 @@ drops idle connections in minutes, and one lost health probe is noise.
 | 🔐 **Identity & encryption** | TLS 1.3 only (ECDHE forward secrecy), optional/required **mTLS** binding client-cert fingerprints to tenants, API keys stored only as SHA-256 digests. |
 | 🗄️ **Hot configuration** | Tenants & routes from PostgreSQL with an atomic in-memory snapshot refreshed every 30s; the request path makes zero DB calls. Falls back to static config if Postgres is unreachable. |
 | 🌊 **True streaming** | `FlushInterval: -1` flushes after every write, so chunked/SSE bodies cross the gateway without bufferbloat on asymmetric uplinks. |
-| 📈 **Telemetry that never blocks** | Async buffered-channel access logging with worker pools; overflow drops are counted. Prometheus-format `/metrics`, `/healthz`, `/readyz`. |
+| 📈 **Telemetry that never blocks** | Async buffered-channel access logging with worker pools; overflow drops are counted. Prometheus-format `/metrics` with **per-route latency histograms** (p50/p95/p99 via `histogram_quantile`), `/healthz`, `/readyz`. |
+| 🔌 **WebSocket passthrough** | Upgrade requests travel into raw bidirectional relay; if the primary refuses before the handshake, the upgrade fails over to the backup like any retryable request. |
 | 🧾 **RFC 7807 errors** | Every gateway-generated failure is `application/problem+json` with `type/title/status/detail/instance/request_id`. |
 | 🧪 **Verified** | Race-detector-clean across all packages, latency-matrix benchmarks, and a CI job that boots the full Docker Compose stack and proves failover. |
 
@@ -83,7 +84,8 @@ curl -s --ssl-no-revoke --cacert deploy/certs/ca.crt \
 ```
 
 Telemetry: `curl http://localhost:8080/readyz` (dependency verdicts) ·
-`curl http://localhost:8080/metrics` (Prometheus counters).
+`curl http://localhost:8080/metrics` (Prometheus counters, per-route histograms) ·
+Grafana at `http://localhost:3000` (provisioned dashboard, anonymous viewer).
 
 ## 🏗️ Architecture
 
@@ -244,11 +246,19 @@ CI runs on every push/PR: vet, build, race tests, a benchmark smoke, and a job
 that boots the **full Docker Compose stack**, waits for readiness, proves an
 authenticated request is proxied and an unauthenticated one gets a 401.
 
+## 🧩 Beyond the gateway
+
+- **[`pkg/circuitbreaker`](pkg/circuitbreaker/)** — the breaker pattern extracted as a standalone, dependency-free Go library: closed/open/half-open with cooldown, one-probe half-open gating, injectable clock, race-detector clean. [`go get` it](pkg/circuitbreaker/) and use it around any network call.
+- **Kubernetes ingress controller** — [`cmd/ingress-controller`](cmd/ingress-controller) watches Ingress + Endpoints over the **raw API (no client-go)** and programs the failover proxy: every Prefix path becomes a route, ready pods become primary/backup targets. Manifests in [`deploy/kubernetes/`](deploy/kubernetes/).
+- **Observability stack** — the compose demo now ships Prometheus + Grafana with a provisioned dashboard: RPS by status class, per-route p50/p95/p99, failover/timeout/error rates, throttling, log-pipeline health. Open `http://localhost:3000` after `docker compose up`.
+- **Multi-region recipe** — [`deploy/multiregion/`](deploy/multiregion/README.md) boots a region as gateway+Redis only (static config, no Postgres at the edge) with a DNS-failover checklist and the curl commands to measure both regions.
+
 ## 🗺️ Roadmap
 
 - [ ] Postgres `LISTEN/NOTIFY` hot reload (polling stays as fallback)
 - [ ] Redis Sentinel / Cluster for limiter HA
 - [ ] OpenTelemetry spans around the proxy attempt loop
+- [ ] gRPC (h2c) upstream proxying
 - [ ] Latency histograms (p50/p99 per route) in `/metrics`
 - [ ] JWT identity provider beside API keys
 

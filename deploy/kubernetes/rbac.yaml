@@ -1,0 +1,32 @@
+# RBAC for the edge-gateway ingress controller: read-only access to the
+# two resources it watches, nothing more.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: edge-gateway
+  namespace: edge-gateway
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: edge-gateway-ingress-reader
+rules:
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["endpoints"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: edge-gateway-ingress-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edge-gateway-ingress-reader
+subjects:
+  - kind: ServiceAccount
+    name: edge-gateway
+    namespace: edge-gateway
