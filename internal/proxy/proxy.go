@@ -50,7 +50,7 @@ func RouteFromContext(ctx context.Context) string {
 }
 
 // Route is one proxied entry of the route table.
-type Route struct {	// Name is a stable identifier for logs and metrics (e.g. "payments").
+type Route struct { // Name is a stable identifier for logs and metrics (e.g. "payments").
 	Name string
 	// PathPrefix is matched against the request path; the longest prefix
 	// in the table wins.

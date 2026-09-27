@@ -92,13 +92,13 @@ func (c Config) withDefaults() Config {
 type Breaker struct {
 	cfg Config
 
-	mu               sync.Mutex
-	state            State
-	consecFailures   int
-	consecSuccesses  int
-	openedAt         time.Time
-	probeInFlight    bool
-	now              func() time.Time
+	mu              sync.Mutex
+	state           State
+	consecFailures  int
+	consecSuccesses int
+	openedAt        time.Time
+	probeInFlight   bool
+	now             func() time.Time
 
 	// trips counts how many times the breaker transitioned to open,
 	// exposed for metrics.
