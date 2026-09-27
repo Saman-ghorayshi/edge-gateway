@@ -449,6 +449,13 @@ func (fp *FailoverProxy) newReverseProxy(target *url.URL, prefix string, strip b
 			pr.SetURL(target)
 			pr.SetXForwarded()
 
+			// The gateway's tenant credentials must not leak upstream:
+			// X-API-Key authenticates the client to the gateway, and the
+			// gateway consumes Bearer tokens itself. Upstreams that need
+			// their own credentials should use a service-to-service token.
+			pr.Out.Header.Del("X-API-Key")
+			pr.Out.Header.Del("Authorization")
+
 			// Correlation id must survive the hop; upstreams log with it.
 			if rid := pr.In.Header.Get("X-Request-ID"); rid != "" {
 				pr.Out.Header.Set("X-Request-ID", rid)
