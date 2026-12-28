@@ -4,23 +4,15 @@
 
 # edge-gateway
 
-**An API gateway and distributed reverse proxy built for bad networks:
-satellite, LTE, long-haul WAN. High-latency, variable-bandwidth,
-intermittent backhaul is the design target, not an afterthought.**
+**An API gateway and reverse proxy in Go built for high-latency, intermittent WAN, LTE, and satellite links.**
 
 [![CI](https://github.com/Saman-ghorayshi/edge-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/Saman-ghorayshi/edge-gateway/actions/workflows/ci.yml)
-[![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go&logoColor=white)](https://go.dev)
-[![Redis](https://img.shields.io/badge/Redis-Lua%20limiters-DC382D?logo=redis&logoColor=white)](https://redis.io)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgx%20config-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Tests](https://img.shields.io/badge/tests-race%20clean-2ea043)](#testing)
-[![License: MIT](https://img.shields.io/badge/license-MIT-d29922)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-5b8def)](https://saman-ghorayshi.github.io/edge-gateway/)
 
 [Live demo site](https://saman-ghorayshi.github.io/edge-gateway/) ·
-[Quick start](#-quick-start) ·
-[Architecture](#-architecture) ·
-[Deploy](#-deployment) ·
-[Benchmarks](#-benchmarks)
+[Quick start](#quick-start) ·
+[Architecture](#architecture) ·
+[Deploy](#deployment) ·
+[Benchmarks](#benchmarks)
 
 <br>
 <img src="docs/assets/preview.png" alt="edge-gateway live WAN simulator preview" width="860"/>
@@ -29,7 +21,7 @@ intermittent backhaul is the design target, not an afterthought.**
 
 ---
 
-## 🛰️ Why
+## Why
 
 Most gateways are built for datacenters with sub-millisecond links. On a
 satellite or LTE backhaul, a fresh TCP+TLS handshake costs ~1 second, NAT
@@ -46,7 +38,7 @@ drops idle connections in minutes, and one lost health probe is noise.
   <img src=".github/assets/architecture.svg" alt="Animated architecture diagram: client → gateway pipeline → primary/backup WAN with Redis and PostgreSQL" width="860"/>
 </div>
 
-## ✨ Features
+## Features
 
 | | |
 |---|---|
@@ -60,7 +52,7 @@ drops idle connections in minutes, and one lost health probe is noise.
 | 🧾 **RFC 7807 errors** | Every gateway-generated failure is `application/problem+json` with `type/title/status/detail/instance/request_id`. |
 | 🧪 **Verified** | Race-detector-clean across all packages, latency-matrix benchmarks, and a CI job that boots the full Docker Compose stack and proves failover. |
 
-## 🚀 Quick start
+## Quick start
 
 > Requires Docker. On Windows, run from Git Bash.
 
@@ -90,7 +82,7 @@ Telemetry: `curl http://localhost:8080/readyz` (dependency verdicts) ·
 `curl http://localhost:8080/metrics` (Prometheus counters, per-route histograms) ·
 Grafana at `http://localhost:3000` (provisioned dashboard, anonymous viewer).
 
-## 🏗️ Architecture
+## Architecture
 
 The request pipeline is strictly ordered; that order is a correctness property:
 
@@ -133,7 +125,7 @@ embedded with `go:embed`, dispatched via `EVALSHA` with automatic `EVAL` fallbac
 
 </details>
 
-## 🚢 Deployment
+## Deployment
 
 <details open>
 <summary><b>Docker Compose (full demo stack)</b></summary>
@@ -191,7 +183,7 @@ Without `POSTGRES_DSN`, the gateway boots in static mode: one demo tenant
 
 </details>
 
-## 📊 Benchmarks
+## Benchmarks
 
 Full pipeline (auth → Redis token bucket → failover proxy), 12 parallel workers,
 simulated upstream latency. Rerun yourself: `make bench`.
@@ -207,7 +199,7 @@ simulated upstream latency. Rerun yourself: `make bench`.
 Shape matters more than numbers: ns/op scales as *latency/parallelism + overhead*
 and allocations stay flat across the matrix. That's connection pooling doing its job.
 
-## ⚙️ Configuration
+## Configuration
 
 All settings are environment variables (12-factor). Highlights:
 
@@ -237,13 +229,13 @@ All settings are environment variables (12-factor). Highlights:
 
 </details>
 
-## 📦 Reproducible builds
+## Reproducible builds
 
 Dependencies are **vendored** (`vendor/`), so `docker compose build`
 works with no network access at all: broken DNS filters and dead
 corporate proxies cannot break a release build.
 
-## 🧪 Testing
+## Testing
 
 ```bash
 go test ./...        # unit + integration (miniredis, httptest)
@@ -255,14 +247,14 @@ CI runs on every push/PR: vet, build, race tests, a benchmark smoke, and a job
 that boots the **full Docker Compose stack**, waits for readiness, proves an
 authenticated request is proxied and an unauthenticated one gets a 401.
 
-## 🧩 Beyond the gateway
+## Beyond the gateway
 
 - **[`pkg/circuitbreaker`](pkg/circuitbreaker/)** — the breaker pattern extracted as a standalone, dependency-free Go library: closed/open/half-open with cooldown, one-probe half-open gating, injectable clock, race-detector clean. [`go get` it](pkg/circuitbreaker/) and use it around any network call.
 - **Kubernetes ingress controller** — [`cmd/ingress-controller`](cmd/ingress-controller) watches Ingress + Endpoints over the **raw API (no client-go)** and programs the failover proxy: every Prefix path becomes a route, ready pods become primary/backup targets. Manifests in [`deploy/kubernetes/`](deploy/kubernetes/).
 - **Observability stack** — the compose demo now ships Prometheus + Grafana with a provisioned dashboard: RPS by status class, per-route p50/p95/p99, failover/timeout/error rates, throttling, log-pipeline health. Open `http://localhost:3000` after `docker compose up`.
 - **Multi-region recipe** — [`deploy/multiregion/`](deploy/multiregion/README.md) boots a region as gateway+Redis only (static config, no Postgres at the edge) with a DNS-failover checklist and the curl commands to measure both regions.
 
-## 🗺️ Roadmap
+## Roadmap
 
 - [ ] Postgres `LISTEN/NOTIFY` hot reload (polling stays as fallback)
 - [ ] Redis Sentinel / Cluster for limiter HA
@@ -271,7 +263,7 @@ authenticated request is proxied and an unauthenticated one gets a 401.
 - [ ] Latency histograms (p50/p99 per route) in `/metrics`
 - [ ] JWT identity provider beside API keys
 
-## 📄 License
+## License
 
 [MIT](LICENSE) · © 2026 Saman
 
