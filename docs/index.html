@@ -1,258 +1,611 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>edge-gateway: an API gateway for bad networks</title>
+<title>edge-gateway — API Gateway for Bad Networks</title>
 <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
-<meta name="description" content="Production-grade Go API gateway & reverse proxy designed for high-latency, variable-bandwidth, intermittent backhaul networks.">
+<meta name="description" content="Production-grade Go API gateway and reverse proxy designed for high-latency, variable-bandwidth, intermittent backhaul networks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#0b1018; --bg2:#0d1522; --card:#121a26; --line:#1f2a3c;
-    --txt:#e6edf3; --dim:#8b98ab; --cyan:#00ADD8; --teal:#2EC4B6;
-    --green:#2ea043; --amber:#d29922; --red:#f45b69; --blue:#5b8def;
+  :root,
+  [data-theme="light"] {
+    --bg: #f4f1ea;
+    --grid: rgba(17, 22, 28, 0.055);
+    --panel: #ffffff;
+    --well: #eae5da;
+    --line: rgba(17, 22, 28, 0.14);
+    --line-strong: rgba(17, 22, 28, 0.28);
+    --ink: #11161c;
+    --muted: #4b5563;
+    --dim: #6b7280;
+    --accent: #d9381e;
+    --accent-soft: rgba(217, 56, 30, 0.09);
+    --cobalt: #1d4ed8;
+    --cobalt-soft: rgba(29, 78, 216, 0.09);
+    --ok: #15803d;
+    --ok-soft: rgba(21, 128, 61, 0.10);
+    --warn: #b45309;
+    --warn-soft: rgba(180, 83, 9, 0.10);
+    --sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    color-scheme: light;
   }
-  *{margin:0;padding:0;box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
-  a{color:var(--cyan);text-decoration:none}
-  a:hover{text-decoration:underline}
-  code,pre{font-family:Consolas,"Cascadia Code",Menlo,monospace}
-  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  [data-theme="dark"] {
+    --bg: #0a101a;
+    --grid: rgba(56, 189, 248, 0.06);
+    --panel: #101926;
+    --well: #070c14;
+    --line: rgba(148, 163, 184, 0.16);
+    --line-strong: rgba(56, 189, 248, 0.34);
+    --ink: #eef4fa;
+    --muted: #9eb0c6;
+    --dim: #6d8199;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.12);
+    --cobalt: #60a5fa;
+    --cobalt-soft: rgba(96, 165, 250, 0.12);
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.14);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    color-scheme: dark;
+  }
 
-  /* nav */
-  nav{position:sticky;top:0;z-index:10;background:rgba(11,16,24,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:58px}
-  nav img{height:30px;vertical-align:middle;margin-right:10px}
-  nav .brand{display:flex;align-items:center;font-weight:700;font-size:17px;color:var(--txt)}
-  nav .links a{color:var(--dim);margin-left:22px;font-size:14.5px}
-  nav .links a:hover{color:var(--txt);text-decoration:none}
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.56;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  a { color: var(--cobalt); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 22px; }
 
-  /* hero */
-  header{position:relative;overflow:hidden;padding:96px 0 80px;text-align:center;
-    background:radial-gradient(1200px 500px at 50% -10%, rgba(0,173,216,.16), transparent 60%)}
-  header::before{content:"";position:absolute;inset:0;
-    background-image:radial-gradient(rgba(0,173,216,.14) 1px, transparent 1px);
-    background-size:34px 34px;animation:drift 24s linear infinite}
-  @keyframes drift{to{transform:translate(34px,34px)}}
-  h1{font-size:clamp(34px,6vw,58px);font-weight:800;letter-spacing:-1px}
-  h1 span{background:linear-gradient(90deg,var(--cyan),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .tagline{max-width:720px;margin:18px auto 0;color:var(--dim);font-size:19px}
-  .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px}
-  .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--dim)}
-  .chip b{color:var(--txt);font-weight:600}
-  .cta{margin-top:34px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-  .btn{padding:12px 26px;border-radius:10px;font-weight:600;font-size:15px}
-  .btn.primary{background:linear-gradient(90deg,var(--cyan),var(--teal));color:#04202a}
-  .btn.primary:hover{filter:brightness(1.1);text-decoration:none}
-  .btn.ghost{border:1px solid var(--line);color:var(--txt)}
-  .btn.ghost:hover{border-color:var(--cyan);text-decoration:none}
+  nav {
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .nav-inner {
+    max-width: 1140px; margin: 0 auto; padding: 0 22px;
+    height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 13.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 26px; height: 26px; border-radius: 5px; }
+  .links { display: flex; align-items: center; gap: 16px; font-family: var(--mono); font-size: 11.5px; }
+  .links a { color: var(--muted); white-space: nowrap; }
+  .links a:hover { color: var(--accent); text-decoration: none; }
+  .theme-btn {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; padding: 5px 10px; border-radius: 4px;
+    border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
 
-  section{padding:64px 0}
-  h2{font-size:28px;margin-bottom:8px}
-  .sub{color:var(--dim);margin-bottom:34px;font-size:15.5px}
+  /* Asymmetric 2-Column Blueprint Hero */
+  .hero {
+    padding: 48px 0 42px;
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 30px; align-items: center;
+  }
+  .spec-kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.09em;
+    color: var(--accent); text-transform: uppercase;
+    border-top: 2px solid var(--accent); padding-top: 8px; margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: clamp(2.25rem, 4.3vw, 3.55rem); font-weight: 700;
+    line-height: 1.03; letter-spacing: -0.03em; max-width: 520px;
+  }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero-lead { margin-top: 16px; font-size: 15.5px; color: var(--muted); max-width: 510px; line-height: 1.62; }
+  .meta-strip {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px;
+    font-family: var(--mono); font-size: 11px; color: var(--ink);
+  }
+  .meta-tag { background: var(--panel); border: 1px solid var(--line-strong); padding: 4px 10px; border-radius: 3px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 10px 20px;
+    border-radius: 4px; font-size: 13.5px; font-weight: 700; border: 1px solid transparent;
+    transition: transform 120ms ease;
+  }
+  .btn:hover { transform: translateY(-1px); text-decoration: none; }
+  .btn-primary { background: var(--accent); color: #ffffff; }
+  [data-theme="dark"] .btn-primary { color: #051624; }
+  .btn-ghost { background: var(--panel); color: var(--ink); border-color: var(--line-strong); }
+  .btn-ghost:hover { border-color: var(--accent); }
 
-  /* architecture */
-  .arch{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg2)}
-  .arch img{display:block;width:100%;height:auto}
+  /* Interactive WAN Backhaul & Failover Simulator */
+  .sim {
+    background: var(--panel); border: 1.5px solid var(--line-strong);
+    border-radius: 6px; overflow: hidden;
+    box-shadow: 6px 6px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+  .sim-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 14px; background: var(--well); border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .sim-body { padding: 16px; }
+  .sim-ctrl { margin-bottom: 12px; }
+  .sim-ctrl-head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; margin-bottom: 4px; }
+  .sim-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .sim-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; padding: 9px 12px; border: 1px solid var(--line); background: var(--well); border-radius: 4px; }
+  .sim-toggle-row span { font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
+  .kill-btn {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 5px 11px;
+    border-radius: 4px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer;
+  }
+  .kill-btn.active { background: var(--accent); color: #fff; }
+  [data-theme="dark"] .kill-btn.active { color: #051624; }
+  .sim-nodes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .snode { border: 1px solid var(--line); border-radius: 4px; padding: 10px; background: var(--bg); font-family: var(--mono); }
+  .snode-t { font-size: 10px; color: var(--dim); text-transform: uppercase; }
+  .snode-st { font-size: 12.5px; font-weight: 700; margin-top: 3px; color: var(--ok); }
+  .snode.open { border-color: var(--accent); background: var(--accent-soft); }
+  .snode.open .snode-st { color: var(--accent); }
+  .snode.active-backup { border-color: var(--cobalt); background: var(--cobalt-soft); }
+  .snode.active-backup .snode-st { color: var(--cobalt); }
+  .sim-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .skpi { background: var(--well); padding: 8px; border-radius: 4px; text-align: center; font-family: var(--mono); }
+  .skpi b { display: block; font-size: 14px; color: var(--ink); }
+  .skpi span { font-size: 9.5px; color: var(--dim); text-transform: uppercase; }
+  .sim-out {
+    background: #0d131a; color: #dbe7f3; border-radius: 4px; padding: 10px 12px;
+    font-family: var(--mono); font-size: 11px; line-height: 1.5; overflow-x: auto;
+  }
 
-  /* features */
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;transition:transform .2s,border-color .2s}
-  .card:hover{transform:translateY(-3px);border-color:var(--cyan)}
-  .card h3{font-size:16.5px;margin-bottom:8px}
-  .card p{color:var(--dim);font-size:14.5px}
-  .card .ico{font-size:22px}
+  /* Sections */
+  section { padding: 48px 0; border-top: 1px solid var(--line-strong); }
+  .sec-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .sec-hd h2 { font-size: 25px; font-weight: 700; letter-spacing: -0.02em; }
+  .sec-num { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 0.1em; }
+  .sub { color: var(--muted); font-size: 14.5px; max-width: 720px; margin-bottom: 24px; }
 
-  /* pipeline animation */
-  .pipe{position:relative;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
-    background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:26px 18px}
-  .stage{border:1px solid #245061;background:#132f3d;color:#9adcec;border-radius:8px;padding:9px 14px;font-size:13.5px;position:relative}
-  .flow{position:absolute;left:0;right:0;top:12px;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);
-    background-size:50% 100%;animation:sweep 3.2s linear infinite;opacity:.7}
-  @keyframes sweep{from{background-position:-50% 0}to{background-position:150% 0}}
+  .arch { border: 1.5px solid var(--line-strong); border-radius: 6px; overflow: hidden; background: #0a101a; }
+  .arch img { display: block; width: 100%; height: auto; }
 
-  pre{background:#0a0f16;border:1px solid var(--line);border-radius:12px;padding:18px 20px;overflow-x:auto;font-size:13.5px;color:#c9d7e4}
-  pre .c{color:#5f7387}
-  pre .p{color:#7ee7f5}
-  .steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-  .step h4{margin-bottom:10px;font-size:15px;color:var(--teal)}
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line-strong);
+    border-radius: 5px; padding: 18px;
+  }
+  .card-ico {
+    width: 34px; height: 34px; border-radius: 4px; display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent); margin-bottom: 12px;
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  .card h3 { font-size: 15.5px; margin-bottom: 6px; }
+  .card p { font-size: 13.5px; color: var(--muted); line-height: 1.55; }
 
-  table{width:100%;border-collapse:collapse;font-size:14.5px}
-  th,td{border:1px solid var(--line);padding:10px 14px;text-align:left}
-  th{background:var(--card);color:var(--txt)}
-  td{color:var(--dim)}
-  td b{color:var(--txt)}
+  /* 7-Stage Pipeline */
+  .pipe {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    background: var(--panel); border: 1.5px solid var(--line-strong);
+    border-radius: 5px; padding: 20px;
+  }
+  .stage {
+    font-family: var(--mono); font-size: 12px; font-weight: 600;
+    padding: 8px 12px; border-radius: 4px;
+    border: 1px solid var(--line-strong); background: var(--well); color: var(--ink);
+  }
+  .stage b { color: var(--accent); margin-right: 5px; }
+  .pipe-arrow { color: var(--dim); font-family: var(--mono); font-size: 13px; }
 
-  footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-size:13.5px;text-align:center}
+  .steps { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .step { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 5px; overflow: hidden; }
+  .step-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 14px; background: var(--well); border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--ink);
+  }
+  .copy-btn {
+    font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 3px; border: 1px solid var(--line-strong);
+    background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  pre {
+    background: #0d131a; color: #dbe7f3; padding: 14px 16px;
+    overflow-x: auto; font-size: 12.2px; line-height: 1.58;
+  }
+  pre .c { color: #6e86a0; }
+
+  .table-wrap { overflow-x: auto; border: 1.5px solid var(--line-strong); border-radius: 5px; background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; min-width: 520px; font-size: 13.5px; }
+  th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; background: var(--well); color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td.mono { font-family: var(--mono); font-weight: 600; }
+
+  footer {
+    border-top: 1px solid var(--line-strong); padding: 26px 0 42px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--dim);
+  }
+  footer a { color: var(--ink); font-weight: 600; }
+
+  @media (max-width: 940px) {
+    .hero { grid-template-columns: 1fr; }
+    .grid, .grid-2, .steps { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .links a.hide-sm { display: none; }
+  }
 </style>
 </head>
 <body>
-
 <nav>
-  <div class="wrap">
-    <a class="brand" href="#"><img src="assets/logo.svg" alt="edge-gateway logo">edge-gateway</a>
+  <div class="nav-inner">
+    <a class="brand" href="#"><img src="./assets/logo.svg" alt="edge-gateway">edge-gateway</a>
     <div class="links">
-      <a href="#architecture">Architecture</a>
-      <a href="#features">Features</a>
-      <a href="#quickstart">Quick start</a>
-      <a href="#observability">Observability</a>
-      <a href="#benchmarks">Benchmarks</a>
-      <a href="#deploy">Deploy</a>
+      <a class="hide-sm" href="#architecture">Architecture</a>
+      <a class="hide-sm" href="#features">Specs</a>
+      <a class="hide-sm" href="#quickstart">Quick Start</a>
+      <a class="hide-sm" href="#benchmarks">Benchmarks</a>
+      <a class="hide-sm" href="#deploy">Deploy</a>
       <a href="https://github.com/Saman-ghorayshi/edge-gateway">GitHub</a>
+      <button type="button" class="theme-btn" id="themeBtn">Blueprint</button>
     </div>
   </div>
 </nav>
 
-<header>
-  <div class="wrap">
-    <h1>an API gateway built for <span>bad networks</span></h1>
-    <p class="tagline">High-concurrency Go reverse proxy designed for edge deployments on high-latency,
-      variable-bandwidth, intermittent backhaul: satellite, LTE, long-haul WAN.
-      Tenant API keys, distributed rate limiting, primary→backup failover, TLS&nbsp;1.3&nbsp;+&nbsp;mTLS.</p>
-    <div class="chips">
-      <span class="chip"><b>Go</b> 1.22+</span>
-      <span class="chip"><b>Redis</b> atomic Lua limiters</span>
-      <span class="chip"><b>Postgres</b> hot config</span>
-      <span class="chip"><b>race-clean</b> end to end</span>
-      <span class="chip"><b>RFC 7807</b> errors</span>
+<main class="wrap">
+  <header class="hero">
+    <div>
+      <div class="spec-kicker">Go 1.25 · Redis Lua · Postgres · TLS 1.3</div>
+      <h1>An API gateway built for <em>bad networks</em>.</h1>
+      <p class="hero-lead">High-concurrency Go reverse proxy engineered for satellite, LTE, and intermittent long-haul backhaul. Tenant API keys, atomic distributed rate limiting, primary-to-backup failover, and mTLS identity.</p>
+      <div class="meta-strip">
+        <span class="meta-tag">12/12 Go packages</span>
+        <span class="meta-tag">race-clean</span>
+        <span class="meta-tag">RFC 7807 errors</span>
+        <span class="meta-tag">FlushInterval: -1</span>
+      </div>
+      <div class="cta">
+        <a class="btn btn-primary" href="#quickstart">Quick Start</a>
+        <a class="btn btn-ghost" href="https://github.com/Saman-ghorayshi/edge-gateway">Source on GitHub</a>
+      </div>
     </div>
-    <div class="cta">
-      <a class="btn primary" href="#quickstart">Get started</a>
-      <a class="btn ghost" href="https://github.com/Saman-ghorayshi/edge-gateway">Source on GitHub</a>
+
+    <div class="sim" role="region" aria-label="Interactive WAN Backhaul and Failover Simulator">
+      <div class="sim-bar">
+        <span>WAN Backhaul Simulator</span>
+        <span id="simMode" style="color:var(--ok)">NOMINAL</span>
+      </div>
+      <div class="sim-body">
+        <div class="sim-ctrl">
+          <div class="sim-ctrl-head"><label for="rttSlider">Backhaul RTT</label><b id="rttVal">45 ms</b></div>
+          <input id="rttSlider" type="range" min="0" max="450" step="5" value="45">
+        </div>
+        <div class="sim-ctrl">
+          <div class="sim-ctrl-head"><label for="lossSlider">Packet Loss</label><b id="lossVal">2%</b></div>
+          <input id="lossSlider" type="range" min="0" max="40" step="2" value="2">
+        </div>
+        <div class="sim-toggle-row">
+          <span>Primary Upstream Pool</span>
+          <button type="button" class="kill-btn" id="killBtn">Kill Primary</button>
+        </div>
+        <div class="sim-nodes">
+          <div class="snode" id="nodePri">
+            <div class="snode-t">Primary Pool</div>
+            <div class="snode-st" id="stPri">CLOSED · 200 OK</div>
+          </div>
+          <div class="snode" id="nodeBak">
+            <div class="snode-t">Backup Pool</div>
+            <div class="snode-st" id="stBak">WARM STANDBY</div>
+          </div>
+        </div>
+        <div class="sim-kpis">
+          <div class="skpi"><b id="kpiLat">49 ms</b><span>Est. p95</span></div>
+          <div class="skpi"><b id="kpiTok">84 / 100</b><span>Lua Bucket</span></div>
+          <div class="skpi"><b id="kpiCode">200</b><span>HTTP Status</span></div>
+        </div>
+        <pre class="sim-out" id="simOut">{"upstream":"primary","rtt_ms":45,"breaker":"closed","flush":"immediate"}</pre>
+      </div>
     </div>
-  </div>
-</header>
+  </header>
 
-<section id="architecture">
-  <div class="wrap">
-    <h2>Architecture</h2>
-    <p class="sub">Every request flows the full pipeline; every hop has a deadline, a counter and an escape hatch.</p>
-    <div class="arch"><img src="assets/architecture.svg" alt="Animated architecture: client to gateway to primary/backup WAN with Redis and PostgreSQL"></div>
-  </div>
-</section>
+  <section id="architecture">
+    <div class="sec-hd">
+      <h2>System Architecture</h2>
+      <span class="sec-num">FIG 01</span>
+    </div>
+    <p class="sub">Every request flows the full middleware pipeline; every hop owns an explicit deadline, Prometheus counter, and circuit-breaker escape hatch.</p>
+    <div class="arch"><img src="./assets/architecture.svg" alt="edge-gateway request flow: client to gateway to primary/backup WAN with Redis and PostgreSQL"></div>
+  </section>
 
-<section id="features">
-  <div class="wrap">
-    <h2>Built for the hard cases</h2>
-    <p class="sub">Design decisions that only matter when the network is trying to kill you.</p>
+  <section id="features">
+    <div class="sec-hd">
+      <h2>Built for the hard cases</h2>
+      <span class="sec-num">SEC 02</span>
+    </div>
+    <p class="sub">Design choices that only matter when the backhaul link is actively dropping packets.</p>
     <div class="grid">
-      <div class="card"><div class="ico">🛰️</div><h3>Backhaul-tuned transport</h3><p>15s TCP keep-alives survive NAT idle drops, 256 conns/host make re-use the default, and explicit handshake &amp; response-header deadlines turn a wedged link into a 504, never a hung goroutine.</p></div>
-      <div class="card"><div class="ico">🔀</div><h3>Health-aware failover</h3><p>Ordered targets with isolated connection pools, hysteresis so one lost probe never ejects a healthy upstream, and passive breaker reports from live traffic between probes.</p></div>
-      <div class="card"><div class="ico">🎫</div><h3>Atomic distributed limiting</h3><p>Token bucket + sliding window as single Lua scripts executed where the data lives, so correctness is independent of RTT, with the clock read inside Redis so every instance agrees on time.</p></div>
-      <div class="card"><div class="ico">🌊</div><h3>Streaming without bufferbloat</h3><p><code>FlushInterval: -1</code> flushes after every write: chunked and SSE responses stream through even over an asymmetric uplink.</p></div>
-      <div class="card"><div class="ico">🔐</div><h3>TLS 1.3 only, mTLS identity</h3><p>ECDHE forward secrecy on every session; client certificates bind identity to a tenant fingerprint; API keys stored only as SHA-256 digests.</p></div>
-      <div class="card"><div class="ico">📈</div><h3>Telemetry that never blocks</h3><p>Access logs flow through a buffered channel drained by workers; the request path does a non-blocking send, overflow is counted, and /metrics speaks Prometheus.</p></div>
+      <div class="card">
+        <div class="card-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+        <h3>Backhaul-tuned transport</h3>
+        <p>15s TCP keep-alives survive NAT idle drops, 256 conns/host keep pooling warm, and strict handshake/header deadlines convert wedged links into 504s.</p>
+      </div>
+      <div class="card">
+        <div class="card-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg></div>
+        <h3>Health-aware failover</h3>
+        <p>Ordered targets with isolated pools, hysteresis so one lost probe never ejects a healthy node, and passive breaker reports from live traffic.</p>
+      </div>
+      <div class="card">
+        <div class="card-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <h3>Atomic Lua limiting</h3>
+        <p>Token bucket + sliding window execute inside Redis as single Lua scripts using Redis time, keeping limits exact regardless of RTT jitter.</p>
+      </div>
+      <div class="card">
+        <div class="card-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12c3-4 6 4 9 0s6 4 11-2"/></svg></div>
+        <h3>Zero-bufferbloat streaming</h3>
+        <p><code>FlushInterval: -1</code> flushes after every write so SSE and chunked payloads stream cleanly over asymmetric uplinks.</p>
+      </div>
+      <div class="card">
+        <div class="card-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.2 7.5-8 9-4.8-1.5-8-4.5-8-9V6l8-3z"/></svg></div>
+        <h3>TLS 1.3 + mTLS identity</h3>
+        <p>ECDHE forward secrecy on every session; client certs bind tenant fingerprints; API keys stored strictly as SHA-256 digests.</p>
+      </div>
+      <div class="card">
+        <div class="card-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <h3>Non-blocking telemetry</h3>
+        <p>Access logs drain through buffered channels with drop counters; request paths never stall and <code>/metrics</code> exposes Prometheus histograms.</p>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section>
-  <div class="wrap">
-    <h2>One pipeline, strictly ordered</h2>
-    <p class="sub">Order is a correctness property: auth plants the tenant, the limiter spends the tenant's budget, the proxy owns the deadline.</p>
+  <section>
+    <div class="sec-hd">
+      <h2>One pipeline, strictly ordered</h2>
+      <span class="sec-num">SEQ 03</span>
+    </div>
+    <p class="sub">Order is a correctness invariant: auth binds the tenant, the limiter spends the budget, and the proxy enforces the deadline.</p>
     <div class="pipe">
-      <div class="flow"></div>
-      <span class="stage">RequestID</span><span class="stage">Recovery</span><span class="stage">SecureHeaders</span>
-      <span class="stage">AccessLog</span><span class="stage">Auth</span><span class="stage">RateLimit</span>
-      <span class="stage">FailoverProxy</span>
+      <span class="stage"><b>01</b>RequestID</span><span class="pipe-arrow">&rarr;</span>
+      <span class="stage"><b>02</b>Recovery</span><span class="pipe-arrow">&rarr;</span>
+      <span class="stage"><b>03</b>SecureHeaders</span><span class="pipe-arrow">&rarr;</span>
+      <span class="stage"><b>04</b>AccessLog</span><span class="pipe-arrow">&rarr;</span>
+      <span class="stage"><b>05</b>Auth</span><span class="pipe-arrow">&rarr;</span>
+      <span class="stage"><b>06</b>RateLimit</span><span class="pipe-arrow">&rarr;</span>
+      <span class="stage"><b>07</b>FailoverProxy</span>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="quickstart">
-  <div class="wrap">
-    <h2>Quick start</h2>
-    <p class="sub">From clone to failover demo in five commands.</p>
+  <section id="quickstart">
+    <div class="sec-hd">
+      <h2>Quick start</h2>
+      <span class="sec-num">OPS 04</span>
+    </div>
+    <p class="sub">From clone to live primary/backup failover demo in four steps.</p>
     <div class="steps">
-      <div class="step"><h4>1 · Clone &amp; generate the demo PKI</h4>
-<pre>git clone https://github.com/Saman-ghorayshi/edge-gateway
+      <div class="step">
+        <div class="step-hd"><span>1 · Clone &amp; generate demo PKI</span><button type="button" class="copy-btn" data-copy="c1">Copy</button></div>
+<pre id="c1">git clone https://github.com/Saman-ghorayshi/edge-gateway
 cd edge-gateway
-bash deploy/certs/gen-certs.sh</pre></div>
-      <div class="step"><h4>2 · Boot the full stack</h4>
-<pre>cd deploy
-docker compose up --build -d</pre></div>
-      <div class="step"><h4>3 · Send a request</h4>
-<pre>curl -s -H "X-API-Key: gw_demo_key_change_me" \
+bash deploy/certs/gen-certs.sh</pre>
+      </div>
+      <div class="step">
+        <div class="step-hd"><span>2 · Boot full stack</span><button type="button" class="copy-btn" data-copy="c2">Copy</button></div>
+<pre id="c2">cd deploy
+docker compose up --build -d</pre>
+      </div>
+      <div class="step">
+        <div class="step-hd"><span>3 · Hit primary upstream</span><button type="button" class="copy-btn" data-copy="c3">Copy</button></div>
+<pre id="c3">curl -s -H "X-API-Key: gw_demo_key_change_me" \
      http://localhost:8080/orders/echo
-<span class="c"># → {"upstream":"primary", ...}</span></pre></div>
-      <div class="step"><h4>4 · Kill the primary, watch failover</h4>
-<pre>docker stop edge-upstream-primary
+<span class="c"># -> {"upstream":"primary", ...}</span></pre>
+      </div>
+      <div class="step">
+        <div class="step-hd"><span>4 · Kill primary &amp; verify failover</span><button type="button" class="copy-btn" data-copy="c4">Copy</button></div>
+<pre id="c4">docker stop edge-upstream-primary
 curl -s -H "X-API-Key: gw_demo_key_change_me" \
      http://localhost:8080/orders/echo
-<span class="c"># → {"upstream":"backup", ...}</span></pre></div>
+<span class="c"># -> {"upstream":"backup", ...}</span></pre>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="observability">
-  <div class="wrap">
-    <h2>Observability built in</h2>
-    <p class="sub">Prometheus scrapes per-route latency histograms; Grafana ships provisioned with the dashboard. The compose demo brings both up.</p>
-    <div class="grid">
-      <div class="card"><div class="ico">📏</div><h3>Latency histograms</h3><p>Every route records a cumulative histogram: p50/p95/p99 with one PromQL query (<code>histogram_quantile</code> over <code>edge_gateway_request_duration_seconds_bucket</code>).</p></div>
-      <div class="card"><div class="ico">📊</div><h3>Provisioned Grafana</h3><p>Six panels, zero clicks: RPS by status class, latency quantiles per route, failover/timeout/error rates, throttling, and async-log pipeline health (emitted vs dropped).</p></div>
-      <div class="card"><div class="ico">🧩</div><h3>A library fell out</h3><p>The circuit breaker pattern lives in its own dependency-free package (<code>pkg/circuitbreaker</code>): closed/open/half-open, injectable clock, race-clean. <code>go get</code> it for any Go service.</p></div>
-      <div class="card"><div class="ico">☸️</div><h3>Runs as an ingress</h3><p>A minimal Kubernetes ingress controller (no client-go, raw watch API) turns Ingress objects into failover routes: ready pods become primary/backup targets.</p></div>
+  <section id="observability">
+    <div class="sec-hd">
+      <h2>Observability &amp; Ecosystem</h2>
+      <span class="sec-num">OBS 05</span>
     </div>
-  </div>
-</section>
+    <p class="sub">Cumulative Prometheus histograms, provisioned Grafana dashboards, standalone Go package, and minimal Kubernetes ingress.</p>
+    <div class="grid-2">
+      <div class="card"><h3>Latency histograms</h3><p>Every route records <code>edge_gateway_request_duration_seconds_bucket</code> for exact p50/p95/p99 PromQL queries.</p></div>
+      <div class="card"><h3>Provisioned Grafana</h3><p>Six panels out of the box: RPS by status class, latency quantiles, failover/timeout rates, throttling, and log-channel drops.</p></div>
+      <div class="card"><h3>Standalone circuit breaker</h3><p>Dependency-free <code>pkg/circuitbreaker</code> (closed/open/half-open, injectable clock, race-clean) importable in any Go service.</p></div>
+      <div class="card"><h3>Minimal Kubernetes ingress</h3><p>Raw watch API ingress controller (no client-go bloat) turning Ingress objects into ordered primary/backup failover routes.</p></div>
+    </div>
+  </section>
 
-<section id="benchmarks">
-  <div class="wrap">
-    <h2>Benchmarks</h2>
-    <p class="sub">Full pipeline (auth → Redis token bucket → proxy), 12 parallel workers, simulated upstream latency. Run <code>make bench</code> for your own numbers.</p>
-    <table>
-      <tr><th>Upstream latency</th><th>ns/op</th><th>allocs/op</th><th>what it shows</th></tr>
-      <tr><td><b>0 ms</b></td><td>~412 µs</td><td>~1,190</td><td>baseline (miniredis Lua dominates)</td></tr>
-      <tr><td><b>25 ms</b></td><td>~2.4 ms</td><td>~1,210</td><td>RTT ÷ GOMAXPROCS + overhead</td></tr>
-      <tr><td><b>100 ms</b></td><td>~9.0 ms</td><td>~1,250</td><td>pooling keeps allocs flat</td></tr>
-      <tr><td><b>250 ms</b></td><td>~24 ms</td><td>~1,330</td><td>satellite-class link, still streaming</td></tr>
-      <tr><td><b>failover path</b></td><td>~0.7 ms</td><td>~1,190</td><td>dead primary detected, backup served</td></tr>
-    </table>
-  </div>
-</section>
+  <section id="benchmarks">
+    <div class="sec-hd">
+      <h2>Benchmarks</h2>
+      <span class="sec-num">DAT 06</span>
+    </div>
+    <p class="sub">Full pipeline (auth &rarr; Redis token bucket &rarr; proxy), 12 parallel workers, simulated upstream latency. Run <code>make bench</code> to reproduce.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Upstream Latency</th><th>ns/op</th><th>allocs/op</th><th>Observation</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">0 ms</td><td class="mono">~412 &mu;s</td><td class="mono">~1,190</td><td>baseline (miniredis Lua dominates)</td></tr>
+          <tr><td class="mono">25 ms</td><td class="mono">~2.4 ms</td><td class="mono">~1,210</td><td>RTT &divide; GOMAXPROCS + overhead</td></tr>
+          <tr><td class="mono">100 ms</td><td class="mono">~9.0 ms</td><td class="mono">~1,250</td><td>connection pooling keeps allocs flat</td></tr>
+          <tr><td class="mono">250 ms</td><td class="mono">~24 ms</td><td class="mono">~1,330</td><td>satellite-class link, still streaming</td></tr>
+          <tr><td class="mono">failover path</td><td class="mono">~0.7 ms</td><td class="mono">~1,190</td><td>dead primary detected, backup served</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-<section id="deploy">
-  <div class="wrap">
-    <h2>Deploy it</h2>
-    <p class="sub">Three supported paths, from laptop to a VPS on bad internet.</p>
-    <div class="steps">
-      <div class="step"><h4>Docker Compose (everything included)</h4>
-<pre>cd deploy
+  <section id="deploy">
+    <div class="sec-hd">
+      <h2>Deploy paths</h2>
+      <span class="sec-num">DEP 07</span>
+    </div>
+    <div class="steps" style="margin-top:16px">
+      <div class="step">
+        <div class="step-hd"><span>Docker Compose (Full Stack)</span><button type="button" class="copy-btn" data-copy="d1">Copy</button></div>
+<pre id="d1">cd deploy
 docker compose up --build -d
-<span class="c"># gateway :8080 http · :8443 tls · redis · postgres · 2 upstreams</span></pre></div>
-      <div class="step"><h4>Single container (GHCR)</h4>
-<pre>docker run -d -p 8080:8080 \
+<span class="c"># :8080 http · :8443 tls · redis · postgres</span></pre>
+      </div>
+      <div class="step">
+        <div class="step-hd"><span>Single Container (GHCR)</span><button type="button" class="copy-btn" data-copy="d2">Copy</button></div>
+<pre id="d2">docker run -d -p 8080:8080 \
   -e REDIS_ADDR=redis.internal:6379 \
   -e POSTGRES_DSN=postgres://... \
   -e GW_UPSTREAM_PRIMARY=http://app-a:9000 \
   -e GW_UPSTREAM_BACKUP=http://app-b:9000 \
-  ghcr.io/saman-ghorayshi/edge-gateway:latest</pre></div>
-      <div class="step"><h4>From source</h4>
-<pre>go build -o gateway ./cmd/gateway
+  ghcr.io/saman-ghorayshi/edge-gateway:latest</pre>
+      </div>
+      <div class="step">
+        <div class="step-hd"><span>From Source</span><button type="button" class="copy-btn" data-copy="d3">Copy</button></div>
+<pre id="d3">go build -o gateway ./cmd/gateway
 GW_LISTEN_ADDR=:8080 \
 REDIS_ADDR=127.0.0.1:6379 \
 GW_UPSTREAM_PRIMARY=http://127.0.0.1:9001 \
-./gateway</pre></div>
-      <div class="step"><h4>Production notes</h4>
-<pre style="font-size:12.5px"><span class="c"># TLS + mTLS on :8443</span>
-GW_TLS_LISTEN_ADDR=:8443 GW_TLS_CERT=... GW_TLS_KEY=...
+./gateway</pre>
+      </div>
+      <div class="step">
+        <div class="step-hd"><span>Production TLS + mTLS</span><button type="button" class="copy-btn" data-copy="d4">Copy</button></div>
+<pre id="d4">GW_TLS_LISTEN_ADDR=:8443 GW_TLS_CERT=... GW_TLS_KEY=...
 GW_MTLS=require GW_CLIENT_CA_FILE=ca.crt
-<span class="c"># limiter behavior when Redis is down</span>
-GW_RATE_FAIL_OPEN=true   <span class="c"># or false = fail closed</span></pre></div>
+GW_RATE_FAIL_OPEN=true   <span class="c"># or false = fail closed</span></pre>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+</main>
 
-<footer>
-  <div class="wrap">
-    edge-gateway · built in Go · MIT licensed ·
-    <a href="https://github.com/Saman-ghorayshi/edge-gateway">source</a> ·
-    <a href="https://github.com/Saman-ghorayshi/edge-gateway/actions">CI</a>
-  </div>
+<footer class="wrap">
+  <div>edge-gateway // Go 1.25 · MIT License</div>
+  <div><a href="https://github.com/Saman-ghorayshi/edge-gateway">Source</a> &middot; <a href="https://github.com/Saman-ghorayshi/edge-gateway/actions">CI</a> &middot; <a href="https://saman-ghorayshi.github.io/">Portfolio</a></div>
 </footer>
 
+<script>
+  const root = document.documentElement;
+  const tBtn = document.getElementById("themeBtn");
+  const saved = localStorage.getItem("eg-theme");
+  if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+  function syncTheme() { tBtn.textContent = root.dataset.theme === "dark" ? "Paper" : "Blueprint"; }
+  syncTheme();
+  tBtn.addEventListener("click", () => {
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    localStorage.setItem("eg-theme", next);
+    syncTheme();
+  });
+
+  document.querySelectorAll(".copy-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      const el = document.getElementById(b.dataset.copy);
+      if (!el || !navigator.clipboard) return;
+      navigator.clipboard.writeText(el.innerText).then(() => {
+        const prev = b.textContent;
+        b.textContent = "Copied";
+        setTimeout(() => { b.textContent = prev; }, 1100);
+      });
+    });
+  });
+
+  const rttSlider = document.getElementById("rttSlider");
+  const lossSlider = document.getElementById("lossSlider");
+  const killBtn = document.getElementById("killBtn");
+  let primaryDead = false;
+
+  function renderSim() {
+    const rtt = Number(rttSlider.value);
+    const loss = Number(lossSlider.value);
+    document.getElementById("rttVal").textContent = rtt + " ms";
+    document.getElementById("lossVal").textContent = loss + "%";
+
+    const breakerOpen = primaryDead || loss >= 24;
+    const p95 = Math.round(rtt * (1 + loss / 100) + (breakerOpen ? 18 : 4));
+    const bucket = Math.max(8, Math.round(98 - loss * 1.4 - rtt / 25));
+
+    const modeEl = document.getElementById("simMode");
+    const nodePri = document.getElementById("nodePri");
+    const nodeBak = document.getElementById("nodeBak");
+    const stPri = document.getElementById("stPri");
+    const stBak = document.getElementById("stBak");
+
+    if (breakerOpen) {
+      modeEl.textContent = "FAILOVER ACTIVE";
+      modeEl.style.color = "var(--accent)";
+      nodePri.className = "snode open";
+      nodeBak.className = "snode active-backup";
+      stPri.textContent = primaryDead ? "OPEN · DOWN" : "OPEN · LOSS TRIP";
+      stBak.textContent = "SERVING · 200 OK";
+      document.getElementById("kpiCode").textContent = "200";
+      document.getElementById("simOut").textContent = JSON.stringify({
+        upstream: "backup",
+        primary_breaker: "open",
+        rtt_ms: rtt,
+        loss_pct: loss,
+        flush: "immediate"
+      });
+    } else if (rtt >= 220 || loss >= 12) {
+      modeEl.textContent = "DEGRADED LINK";
+      modeEl.style.color = "var(--warn)";
+      nodePri.className = "snode";
+      nodeBak.className = "snode";
+      stPri.textContent = "HALF-OPEN WATCH";
+      stBak.textContent = "WARM STANDBY";
+      document.getElementById("kpiCode").textContent = "200";
+      document.getElementById("simOut").textContent = JSON.stringify({
+        upstream: "primary",
+        primary_breaker: "closed_watch",
+        rtt_ms: rtt,
+        loss_pct: loss,
+        flush: "immediate"
+      });
+    } else {
+      modeEl.textContent = "NOMINAL";
+      modeEl.style.color = "var(--ok)";
+      nodePri.className = "snode";
+      nodeBak.className = "snode";
+      stPri.textContent = "CLOSED · 200 OK";
+      stBak.textContent = "WARM STANDBY";
+      document.getElementById("kpiCode").textContent = "200";
+      document.getElementById("simOut").textContent = JSON.stringify({
+        upstream: "primary",
+        rtt_ms: rtt,
+        breaker: "closed",
+        flush: "immediate"
+      });
+    }
+
+    document.getElementById("kpiLat").textContent = p95 + " ms";
+    document.getElementById("kpiTok").textContent = bucket + " / 100";
+  }
+
+  rttSlider.addEventListener("input", renderSim);
+  lossSlider.addEventListener("input", renderSim);
+  killBtn.addEventListener("click", () => {
+    primaryDead = !primaryDead;
+    killBtn.classList.toggle("active", primaryDead);
+    killBtn.textContent = primaryDead ? "Restore Primary" : "Kill Primary";
+    renderSim();
+  });
+  renderSim();
+</script>
 </body>
 </html>
