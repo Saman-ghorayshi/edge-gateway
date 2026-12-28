@@ -22,6 +22,9 @@ intermittent backhaul is the design target, not an afterthought.**
 [Deploy](#-deployment) ·
 [Benchmarks](#-benchmarks)
 
+<br>
+<img src="docs/assets/preview.png" alt="edge-gateway live WAN simulator preview" width="860"/>
+
 </div>
 
 ---
